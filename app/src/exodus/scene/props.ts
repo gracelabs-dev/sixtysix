@@ -1,6 +1,8 @@
-import { BufferGeometry, IcosahedronGeometry, Matrix4 } from 'three'
+import { BufferAttribute, BufferGeometry, Color, IcosahedronGeometry, Matrix4 } from 'three'
 import { Geo, place } from '../../world/city3d/geo'
 import { rng } from '../../world/city3d/space'
+import { bright } from './curve'
+import { loft } from './loft'
 
 /**
  * Every model of the run, built once from boxes, cylinders and triangles
@@ -120,36 +122,34 @@ export function palm(seed: number): BufferGeometry {
   const top = h
   // Dates.
   g.cyl(x, top - 0.6, 0, 0.35, 0.2, 0.5, '#c0662c', 6)
-  // Fronds: a spine of tris drooping out and down.
-  const n = 9
+  // Fronds: a drooping rib with leaflets down both sides; the lower ones are older and hang.
+  const n = 11
   for (let i = 0; i < n; i++) {
-    const a = (i / n) * Math.PI * 2 + r() * 0.3
-    const len = 2.6 + r() * 1
-    const ca = Math.cos(a)
-    const sa = Math.sin(a)
+    const old = i % 3 === 0
+    const a = (i / n) * Math.PI * 2 + r() * 0.35
+    const len = (old ? 2.3 : 2.9) + r() * 0.7
+    const [ca, sa] = [Math.cos(a), Math.sin(a)]
+    const rise = old ? 0.35 : 1.05 + r() * 0.4
+    const at = (t: number, side: number, drop: number): [number, number, number] => [x + ca * len * t - sa * side, top + Math.sin(t * 2.2) * rise - t * t * (old ? 2 : 1.7) - drop, sa * len * t + ca * side]
     const tri: number[] = []
-    const steps = 4
+    const steps = 7
     for (let k = 0; k < steps; k++) {
-      const t0 = k / steps
-      const t1 = (k + 1) / steps
-      const p0 = [x + ca * len * t0, top + Math.sin(t0 * 2.2) * 0.9 - t0 * t0 * 1.8, sa * len * t0]
-      const p1 = [x + ca * len * t1, top + Math.sin(t1 * 2.2) * 0.9 - t1 * t1 * 1.8, sa * len * t1]
-      const wd = 0.55 * (1 - t0 * 0.7)
-      const wd1 = 0.55 * (1 - t1 * 0.7)
-      const px = -sa
-      const pz = ca
-      // Two halves of the leaf, folded slightly along the spine.
-      tri.push(p0[0], p0[1], p0[2], p1[0] + px * wd1, p1[1] - 0.15, p1[2] + pz * wd1, p1[0], p1[1], p1[2])
-      tri.push(p0[0], p0[1], p0[2], p0[0] + px * wd, p0[1] - 0.15, p0[2] + pz * wd, p1[0] + px * wd1, p1[1] - 0.15, p1[2] + pz * wd1)
-      tri.push(p0[0], p0[1], p0[2], p1[0], p1[1], p1[2], p1[0] - px * wd1, p1[1] - 0.15, p1[2] - pz * wd1)
-      tri.push(p0[0], p0[1], p0[2], p1[0] - px * wd1, p1[1] - 0.15, p1[2] - pz * wd1, p0[0] - px * wd, p0[1] - 0.15, p0[2] - pz * wd)
+      const t0 = 0.06 + (k / steps) * 0.9
+      const wide = 0.78 * Math.sin(0.55 + (k / steps) * 2.3) + 0.08
+      for (const s of [-1, 1]) {
+        const [b0, b1, tip] = [at(t0, 0, 0), at(t0 + 0.125, 0, 0), at(t0 + 0.2, s * wide, 0.16 + wide * 0.42)]
+        tri.push(...(s > 0 ? [...b0, ...tip, ...b1] : [...b0, ...b1, ...tip]))
+      }
     }
+    tri.push(...at(0, 0.05, 0), ...at(1.04, 0, 0.05), ...at(0, -0.05, 0))
     // Both faces, so a frond seen from below is not missing.
-    const back: number[] = []
-    for (let k = 0; k < tri.length; k += 9) back.push(...tri.slice(k, k + 3), ...tri.slice(k + 6, k + 9), ...tri.slice(k + 3, k + 6))
-    g.tris(tri, i % 2 ? E.palm : E.palmDark, 0.08)
-    g.tris(back, i % 2 ? E.palm : E.palmDark, 0.08)
+    const under: number[] = []
+    for (let k = 0; k < tri.length; k += 9) under.push(...tri.slice(k, k + 3), ...tri.slice(k + 6, k + 9), ...tri.slice(k + 3, k + 6))
+    const green = old ? '#8d9a3c' : i % 2 ? '#6cb044' : '#4c9238'
+    g.tris(tri, green, 0.08)
+    g.tris(under, old ? '#6d7a30' : '#38742f', 0.06)
   }
+  leafy(g, x, top - 0.05, 0, 0.42, 0.4, 0.42, '#8a6a3a', 1, 0)
   return g.build(2)
 }
 
@@ -278,16 +278,30 @@ export function linenBeam(seed: number): BufferGeometry {
 export function strawCart(seed: number): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  g.box(0, 0.6, 0, 2.1, 0.25, 2.8, E.wood)
-  g.box(-1.0, 0.85, 0, 0.1, 0.6, 2.8, E.woodDark)
-  g.box(1.0, 0.85, 0, 0.1, 0.6, 2.8, E.woodDark)
-  for (const z of [-0.9, 0.9]) for (const x of [-1.15, 1.15]) {
-    g.cyl(x, 0.62, z, 0.62, 0.62, 0.14, E.woodDark, 10, { rz: Math.PI / 2 })
-    g.cyl(x * 1.04, 0.62, z, 0.16, 0.16, 0.16, E.wood, 6, { rz: Math.PI / 2 })
+  // The bed and its slatted sides.
+  g.box(0, 0.62, 0, 2.0, 0.14, 2.8, E.wood)
+  for (const s of [-1, 1]) {
+    for (const y of [0.86, 1.12, 1.38]) g.box(s * 1.0, y, 0, 0.07, 0.12, 2.8, y > 1.2 ? E.wood : E.woodDark)
+    for (const z of [-1.3, -0.45, 0.45, 1.3]) g.box(s * 1.04, 0.62, z, 0.08, 1.02, 0.1, E.woodDark)
+    for (const y of [0.86, 1.12]) g.box(0, y, s * 1.38, 2, 0.12, 0.07, E.wood)
   }
-  g.prism(0, 0.85, 0, 2.0, 1.8, 2.6, E.straw, { ry: Math.PI / 2 })
-  g.box(0, 0.85, 0, 1.9, 0.6, 2.6, '#e0b44f')
-  g.box(0, 0.35, 1.9, 0.12, 0.12, 1.2, E.woodDark)
+  for (const z of [-0.85, 0.85]) {
+    loft(g, [[-1.22, 0.58, z, 0.05, 0.05], [1.22, 0.58, z, 0.05, 0.05]], E.woodDark, { sides: 6 })
+    for (const x of [-1.14, 1.14]) {
+      g.cyl(x, 0.58 - 0.07, z, 0.58, 0.58, 0.14, '#6e4526', 14, { rz: Math.PI / 2 })
+      g.cyl(x * 1.02, 0.58 - 0.07, z, 0.42, 0.42, 0.14, '#9a6a3c', 14, { rz: Math.PI / 2 })
+      g.cyl(x * 1.05, 0.58 - 0.08, z, 0.14, 0.14, 0.16, E.woodDark, 8, { rz: Math.PI / 2 })
+    }
+  }
+  // Straw heaped up and spilling over, bound sheaves on top.
+  for (const [x, y, z, s, c] of [[0, 1.35, 0.6, 1.02, '#dcae48'], [0, 1.4, -0.6, 1.02, '#e3b850'], [-0.35, 1.95, 0.35, 0.74, '#ecc55e'], [0.4, 1.9, -0.3, 0.76, '#e6bd55'], [0, 2.28, 0, 0.6, '#f3d272']] as const) lump(g, x, y, z, s, s * 0.62, s, c, seed + Math.round(y * 10 + z * 7))
+  for (let i = 0; i < 34; i++) {
+    const a = r() * 6.3
+    const k = r()
+    g.box(Math.cos(a) * (1 - k * 0.65), 1.15 + k * 1.25, Math.sin(a) * (1.3 - k * 0.8), 0.035, 0.42, 0.035, i % 3 ? '#fbe08a' : '#c4943a', { rz: (r() - 0.5) * 1.7, rx: (r() - 0.5) * 1.7 })
+  }
+  // The shafts, let down on the road.
+  for (const x of [-0.4, 0.4]) loft(g, [[x, 0.62, 1.4, 0.05, 0.05], [x * 0.9, 0.06, 2.3, 0.04, 0.04]], E.woodDark, { sides: 6 })
   return g.build(2)
 }
 
@@ -295,12 +309,30 @@ export function strawCart(seed: number): BufferGeometry {
 export function stoneSledge(seed: number): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  g.box(-0.8, 0, 0, 0.25, 0.25, 3, E.woodDark)
-  g.box(0.8, 0, 0, 0.25, 0.25, 3, E.woodDark)
-  g.box(0, 0.25, 0, 2, 2.4, 2.2, E.sandstone)
-  g.box(0, 2.65, 0, 1.4, 0.5, 1.4, E.stoneDark)
-  for (let i = 0; i < 3; i++) g.box(0, 0.6 + i * 0.6, 1.11, 1.6, 0.12, 0.04, E.stoneDark, { jitter: 0.02 })
-  g.cyl(0, 0.2, 1.65, 0.05, 0.05, 1.6, '#c7a46a', 5, { rx: Math.PI / 2 - 0.3 })
+  for (const x of [-0.8, 0.8]) loft(g, [[x, 0.13, -1.5, 0.13, 0.13], [x, 0.13, 1.25, 0.13, 0.13], [x, 0.36, 1.66, 0.11, 0.11]], E.woodDark, { sides: 6 })
+  for (const z of [-1, 0, 1]) g.box(0, 0.18, z, 1.9, 0.12, 0.22, E.wood)
+  g.box(0, 0.3, 0, 1.96, 0.22, 2.16, E.stoneDark)
+  g.box(0, 0.52, 0, 1.84, 1.94, 2.04, E.sandstone)
+  g.box(0, 2.46, 0, 2.02, 0.2, 2.22, '#f0d6a4')
+  g.box(0, 2.66, 0, 1.2, 0.36, 1.3, E.sandstone)
+  // Painted carving on the face towards you: a winged sun over rows of signs.
+  g.box(0, 0.72, 1.025, 1.6, 1.56, 0.03, '#cfa671', { jitter: 0.01 })
+  g.cyl(0, 2.0, 1.05, 0.16, 0.16, 0.05, '#d9502f', 12, { rx: Math.PI / 2 })
+  for (const s of [-1, 1]) for (let i = 0; i < 3; i++) g.box(s * (0.3 + i * 0.17), 1.94 + i * 0.035, 1.045, 0.15, 0.17 - i * 0.035, 0.03, i % 2 ? E.gold : '#2f6fb8', { jitter: 0 })
+  for (let row = 0; row < 3; row++) {
+    g.box(0, 1.68 - row * 0.38, 1.043, 1.5, 0.025, 0.02, '#8f6a3f', { jitter: 0 })
+    for (let i = 0; i < 5; i++) {
+      const [x, y, k] = [-0.6 + i * 0.3, 1.36 - row * 0.38, Math.floor(r() * 4)]
+      const c = ['#a84a2c', '#2f6fb8', '#6e4a2a', '#3f8a5a'][Math.floor(r() * 4)]
+      if (k === 0) g.cyl(x, y + 0.12, 1.045, 0.07, 0.07, 0.03, c, 8, { rx: Math.PI / 2 })
+      else if (k === 1) for (const d of [-0.04, 0.05]) g.box(x + d, y + 0.02, 1.045, 0.035, 0.22, 0.03, c, { jitter: 0 })
+      else if (k === 2) g.prism(x, y + 0.03, 1.045, 0.18, 0.18, 0.03, c, { jitter: 0 })
+      else for (const d of [0.04, 0.13]) g.box(x, y + d, 1.045, 0.18, 0.04, 0.03, c, { jitter: 0 })
+    }
+  }
+  // Ropes round it, and the hauling line let fall.
+  for (const z of [-0.55, 0.55]) for (const s of [-1, 1]) g.box(s * 0.94, 0.3, z, 0.05, 2.2, 0.08, '#c7a46a')
+  loft(g, [[0, 0.3, 1.2, 0.05, 0.05], [0.12, 0.08, 1.7, 0.05, 0.05], [-0.1, 0.05, 2.3, 0.045, 0.045], [0.15, 0.05, 2.7, 0.045, 0.045]], '#c7a46a', { sides: 5 })
   return g.build(2)
 }
 
@@ -319,7 +351,39 @@ export function lump(g: Geo, x: number, y: number, z: number, sx: number, sy: nu
     p.setXYZ(i, p.getX(i) * k, p.getY(i) * k, p.getZ(i) * k)
   }
   ico.computeVertexNormals()
-  g.add(ico, place(x, y, z, { ry: r() * 6 }).multiply(new Matrix4().makeScale(sx, sy, sz)), color, 0.05)
+  lit(ico, color, 0.8, 1.13)
+  g.addColored(ico, place(x, y, z, { ry: r() * 6 }).multiply(new Matrix4().makeScale(sx, sy, sz)), 0.96 + r() * 0.08)
+  ico.dispose()
+}
+
+const paint = new Color()
+
+/** Painted light: `color` darker at the foot of a round shape, bleached by the sun at its top. */
+function lit(ico: BufferGeometry, color: string, low: number, high: number) {
+  const p = ico.getAttribute('position')
+  const c = new Float32Array(p.count * 3)
+  paint.set(color)
+  for (let i = 0; i < p.count; i++) {
+    const k = low + (high - low) * Math.min(1, Math.max(0, p.getY(i) * 0.5 + 0.5))
+    c[i * 3] = paint.r * (k > 1 ? 1 + (k - 1) * 1.2 : k)
+    c[i * 3 + 1] = paint.g * k
+    c[i * 3 + 2] = paint.b * (k < 1 ? k * 1.05 : k * 0.97)
+  }
+  ico.setAttribute('color', new BufferAttribute(c, 3))
+}
+
+/** A clump of leaves: rounded and soft, dark below, sunlit on top. */
+export function leafy(g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, tint = 1, detail = 1) {
+  const ico = new IcosahedronGeometry(1, detail)
+  const p = ico.getAttribute('position')
+  // A little uneven, the same way for corners that share a place; smooth all round.
+  for (let i = 0; i < p.count; i++) {
+    const [a, b, c] = [p.getX(i), p.getY(i), p.getZ(i)]
+    const k = 1 + 0.09 * Math.sin(a * 5 + x * 7) * Math.cos(c * 5 + z * 7) + 0.05 * Math.sin(b * 7 + y)
+    p.setXYZ(i, a * k, b * k, c * k)
+  }
+  lit(ico, color, 0.62, 1.2)
+  g.addColored(ico, place(x, y, z).multiply(new Matrix4().makeScale(sx, sy, sz)), tint)
   ico.dispose()
 }
 
@@ -485,83 +549,6 @@ export function kerb(length: number): BufferGeometry {
   return g.build(2)
 }
 
-// ── Pharaoh's chariots (Exodus 14:9) ─────────────────────────────────────
-
-/**
- * A chariot and its pair of horses, facing −z (the horses ahead): a red and
- * gold car, the pole and yoke, plumed horses, a charioteer in a blue crown.
- * The wheels are `chariotWheel`, turned by the scene; they sit at
- * `CHARIOT_WHEELS`.
- */
-export function chariot(seed: number): BufferGeometry {
-  const r = rng(seed)
-  const g = new Geo(r)
-  const red = '#b5461f'
-  const coat = r() < 0.5 ? '#efe9df' : '#cdbfae'
-  const mane = '#3b2a1e'
-  const harness = '#b33b2a'
-  // The car.
-  g.box(0, 0.85, 1.2, 1.5, 0.12, 1.1, E.woodDark)
-  g.box(0, 0.97, 0.68, 1.5, 0.85, 0.1, red)
-  g.box(0, 1.6, 0.68, 1.56, 0.1, 0.16, E.gold)
-  for (const x of [-0.74, 0.74]) {
-    g.box(x, 0.97, 1.15, 0.08, 0.55, 1.0, red)
-    g.box(x, 1.5, 1.15, 0.1, 0.08, 1.0, E.gold)
-  }
-  g.cyl(0, 0.62, 1.3, 0.07, 0.07, 1.9, E.woodDark, 6, { rz: Math.PI / 2 })
-  // The charioteer: white kilt, bare arms, a blue crown.
-  g.cone(0, 0.97, 1.2, 0.34, 0.7, E.linen, 8)
-  g.box(0, 1.6, 1.2, 0.5, 0.6, 0.32, '#c98d5a')
-  g.box(0, 1.85, 1.2, 0.56, 0.16, 0.36, E.gold)
-  g.cyl(0, 2.2, 1.2, 0.2, 0.2, 0.32, '#c98d5a', 8)
-  g.cone(0, 2.44, 1.2, 0.26, 0.5, '#2f5fae', 8)
-  g.cyl(0, 2.44, 1.2, 0.27, 0.27, 0.06, E.gold, 8)
-  for (const x of [-0.3, 0.3]) g.box(x, 1.65, 0.9, 0.12, 0.12, 0.6, '#c98d5a', { rx: 0.4 })
-  // Pole and yoke.
-  g.box(0, 0.95, -0.6, 0.12, 0.12, 2.6, E.woodDark)
-  g.box(0, 1.75, -1.8, 1.4, 0.1, 0.12, E.gold)
-  // Two horses side by side.
-  for (const x of [-0.45, 0.45]) {
-    g.box(x, 1.05, -1.6, 0.48, 0.62, 1.5, coat)
-    g.box(x, 1.12, -1.6, 0.5, 0.18, 0.5, harness)
-    // Neck rising forward, head angled down.
-    g.box(x, 1.45, -2.35, 0.3, 0.75, 0.36, coat, { rx: -0.55 })
-    g.box(x, 1.95, -2.7, 0.26, 0.3, 0.62, coat, { rx: 0.5 })
-    g.box(x, 1.75, -2.25, 0.08, 0.6, 0.34, mane, { rx: -0.55 })
-    g.cone(x - 0.07, 2.2, -2.5, 0.05, 0.14, coat, 4)
-    g.cone(x + 0.07, 2.2, -2.5, 0.05, 0.14, coat, 4)
-    // A plume of red and gold.
-    g.cone(x, 2.25, -2.42, 0.1, 0.42, harness, 6)
-    g.cyl(x, 2.24, -2.42, 0.08, 0.08, 0.06, E.gold, 6)
-    // Legs mid-stride and a tail.
-    for (const [dz, rx] of [
-      [-2.15, 0.35],
-      [-1.05, -0.3],
-    ] as const)
-      for (const dx of [-0.14, 0.14]) g.box(x + dx, 0, dz + (dx > 0 ? 0.08 : -0.08), 0.12, 1.0, 0.14, coat, { rx: dx > 0 ? rx : -rx })
-    g.box(x, 0.85, -0.82, 0.1, 0.55, 0.12, mane, { rx: 0.5 })
-  }
-  return g.build(2)
-}
-
-/** Where a chariot's wheels turn (x, y, z of each hub). */
-export const CHARIOT_WHEELS: readonly [number, number, number][] = [
-  [-0.9, 0.62, 1.3],
-  [0.9, 0.62, 1.3],
-]
-
-/** A six-spoked chariot wheel, its axle along x, centred on the hub. */
-export function chariotWheel(): BufferGeometry {
-  const g = new Geo(rng(9))
-  for (let i = 0; i < 12; i++) {
-    const a = (i / 12) * Math.PI * 2
-    g.box(0, Math.sin(a) * 0.56 - 0.06, Math.cos(a) * 0.56, 0.1, 0.12, 0.32, E.woodDark, { rx: -a, jitter: 0.02 })
-  }
-  for (let i = 0; i < 3; i++) g.box(0, -0.55, 0, 0.06, 1.1, 0.06, E.wood, { rx: (i / 3) * Math.PI })
-  g.cyl(0, -0.06, 0, 0.12, 0.12, 0.14, E.gold, 8, { rz: Math.PI / 2 })
-  return g.build(1)
-}
-
 // ── The wilderness (Exodus 15–Numbers 21) ────────────────────────────────
 
 /** The wilderness's paint box: red rock and sand, goat-hair tents, acacia wood. */
@@ -583,9 +570,15 @@ export const W = {
 export function desertBoulder(seed: number, colors: [string, string] = [W.rock, W.rockDark]): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  lump(g, 0, 1.2, 0, 1.3, 1.4, 1.3, colors[0], seed)
-  lump(g, 0.5, 2.3, 0.2, 0.7, 0.5, 0.7, colors[1], seed + 1)
-  lump(g, -0.7, 0.5, 0.6, 0.6, 0.5, 0.6, colors[1], seed + 2)
+  const pale = `#${new Color(colors[0]).lerp(new Color('#ffe9c4'), 0.32).getHexString()}`
+  // Worn layers, hard and soft in turn, each a little askew.
+  const layers = [[0.3, 1.14, 0.42, colors[1]], [0.82, 1.2, 0.36, colors[0]], [1.22, 0.98, 0.26, colors[1]], [1.62, 1.12, 0.38, pale], [2.06, 0.86, 0.26, colors[0]], [2.42, 0.94, 0.32, pale]] as const
+  layers.forEach(([y, w, h, c], i) => lump(g, (r() - 0.5) * 0.18, y, (r() - 0.5) * 0.18, w * (0.95 + r() * 0.08), h, w * (0.9 + r() * 0.1), c, seed + i))
+  // What has broken off lies at its foot, with a tuft of dry growth.
+  lump(g, -0.86, 0.2, 0.85, 0.34, 0.27, 0.32, colors[0], seed + 11)
+  lump(g, 0.72, 0.16, 1.02, 0.26, 0.2, 0.28, pale, seed + 12)
+  lump(g, 0.98, 0.14, 0.7, 0.2, 0.17, 0.2, colors[1], seed + 13)
+  for (let i = 0; i < 6; i++) g.cone(-0.3 + (r() - 0.5) * 0.3, 0, 1.12 + (r() - 0.5) * 0.2, 0.035, 0.38 + r() * 0.3, i % 2 ? '#a8a04e' : '#87904a', 3, { rz: (r() - 0.5) * 1.1, rx: (r() - 0.3) * 0.7 })
   return g.build(2)
 }
 
@@ -601,10 +594,18 @@ export function stoneRow(seed: number, colors: [string, string] = [W.rock, W.roc
 export function awning(seed: number): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  g.cyl(-1.15, 0, 0, 0.08, 0.1, 3, W.acacia, 6)
-  g.cyl(1.15, 0, 0, 0.08, 0.1, 3, W.acacia, 6)
-  for (let i = 0; i < 5; i++) g.box(-1.1 + i * 0.55, 1.55, 0, 0.55, 1.3, 0.05, i % 2 ? W.goatStripe : W.goat, { jitter: 0.03 })
-  g.box(0, 2.85, 0, 2.6, 0.12, 0.12, W.acacia)
+  for (const x of [-1.15, 1.15]) {
+    g.cyl(x, 0, 0, 0.07, 0.1, 3.05, '#8a623a', 7)
+    leafy(g, x, 3.1, 0, 0.12, 0.12, 0.12, '#e0ac48', 1, 0)
+  }
+  g.cyl(0, 2.86 - 1.3, 0, 0.06, 0.06, 2.6, '#8a623a', 6, { rz: Math.PI / 2 })
+  // Woven strips hanging from the bar, a bright border and tassels along the hem.
+  const strips = ['#7d3f2e', '#e2c794', '#5a4a42', '#e2c794', '#7d3f2e', '#e2c794', '#5a4a42', '#e2c794', '#7d3f2e']
+  strips.forEach((c, i) => g.box(-1.02 + i * 0.255, 1.72 + Math.sin(i * 1.7) * 0.015, Math.sin(i * 1.3) * 0.05, 0.262, 1.16, 0.05, c, { jitter: 0.03 }))
+  g.box(0, 1.76, 0.01, 2.3, 0.12, 0.14, '#c4472f', { jitter: 0.02 })
+  g.box(0, 1.8, 0.012, 2.31, 0.04, 0.15, '#e7b63e', { jitter: 0 })
+  g.box(0, 2.62, 0.01, 2.3, 0.08, 0.14, '#2f6f8a', { jitter: 0.02 })
+  for (let i = 0; i < 12; i++) g.cone(-1.08 + i * 0.196, 1.54, 0, 0.045, 0.2, i % 2 ? '#e7b63e' : '#c4472f', 4)
   return g.build(2)
 }
 
@@ -624,31 +625,62 @@ export function outcrop(seed: number): BufferGeometry {
 export function acacia(seed: number): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  const h = 2.8 + r() * 1.2
-  g.cyl(0, 0, 0, 0.14, 0.22, h, W.acacia, 6, { rz: (r() - 0.5) * 0.3 })
-  for (const a of [0.6, -0.7, 2.4]) g.cyl(Math.cos(a) * 0.5, h - 0.4, Math.sin(a) * 0.5, 0.07, 0.1, 1.4, W.acacia, 5, { rz: Math.cos(a) * 0.7, rx: -Math.sin(a) * 0.7 })
-  for (let i = 0; i < 4; i++) {
-    const x = (r() - 0.5) * 2.6
-    const z = (r() - 0.5) * 2.6
-    g.add(new IcosahedronGeometry(1, 0), place(x, h + 0.5 + r() * 0.3, z).multiply(new Matrix4().makeScale(1.6 + r() * 0.6, 0.35, 1.4 + r() * 0.6)), i % 2 ? W.leaf : W.leafDark, 0.06)
+  const h = 2.9 + r() * 1.1
+  const bark = '#7d5836'
+  const lean = (r() - 0.5) * 0.5
+  loft(g, [[0, -0.1, 0, 0.3, 0.3], [lean * 0.2, 0.4, 0, 0.19, 0.19], [lean, h * 0.55, 0.05, 0.15, 0.15]], bark, { sides: 7 })
+  // Boughs reaching out to flat pads of leaves, one above the other.
+  const n = 6
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + r() * 0.5
+    const far = i === 0 ? 0.2 : 1.25 + r() * 0.75
+    const y = h + (i === 0 ? 0.75 : r() * 0.45)
+    const [x, z] = [lean + Math.cos(a) * far, Math.sin(a) * far]
+    loft(g, [[lean, h * 0.52, 0.05, 0.11, 0.11], [lean + (x - lean) * 0.45, h * 0.78, z * 0.45, 0.07, 0.07], [x, y, z, 0.035, 0.035]], bark, { sides: 5 })
+    leafy(g, x, y + 0.12, z, 1.15 + r() * 0.4, 0.34, 1.05 + r() * 0.4, i % 2 ? '#8aa646' : '#74923c')
   }
   return g.build(2)
 }
 
-/** A tent of the camp: black goat hair with a striped front, ropes and pegs, an open door. */
-export function tent(seed: number): BufferGeometry {
+/** A tent of the camp: strips of woven goat hair over poles, open to the front (+z), a rug laid out; `glow`: a lamp inside. */
+export function tent(seed: number, glow = false): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  const w = 4 + r() * 1.5
-  g.prism(0, 0, 0, w, 2.2, 3.4, W.goat, { ry: Math.PI / 2 })
-  for (let i = 0; i < 3; i++) g.box(0, 0.5 + i * 0.55, 1.68, w * (0.85 - i * 0.22), 0.14, 0.05, W.goatStripe, { jitter: 0.02 })
-  g.box(0, 0, 1.72, 0.9, 1.4, 0.04, '#1a120c')
-  for (const x of [-w / 2 - 0.6, w / 2 + 0.6]) {
-    g.cyl(x, 0, 1.2, 0.03, 0.03, 0.3, W.acacia, 4)
-    g.box(x * 0.85, 0.9, 1.2, Math.abs(x) * 0.35, 0.03, 0.03, '#c9b07a', { rz: x > 0 ? 0.6 : -0.6 })
+  const w = 4.6 + r() * 1.4
+  const [NX, NZ] = [8, 6]
+  // The long roof of woven strips, high on its poles and sagging between them.
+  const roof = (u: number, v: number): [number, number, number] => {
+    const poles = 0.5 - 0.5 * Math.cos(u * Math.PI * 6)
+    const y = v < 0.55 ? 0.62 + 1.75 * Math.sin((v / 0.55) * Math.PI * 0.5) : 2.37 - 0.75 * ((v - 0.55) / 0.45) ** 1.4
+    return [(u - 0.5) * w * (1 + 0.05 * (1 - poles)), y - (1 - poles) * 0.26 - Math.abs(u - 0.5) ** 3 * 2.4, -1.9 + v * 3.9]
   }
-  // Cushions or a pot at the door.
-  if (r() < 0.6) g.cyl(0.9, 0, 2.2, 0.28, 0.2, 0.45, '#b5733f', 7)
+  const strips = glow ? ['#6d5348', '#8c6a55', '#5a443d', '#a88466'] : [['#6b4d38', '#8c6a4a', '#573d2e', '#d8c096'], ['#7d3f2e', '#a4573a', '#5e3126', '#e2c794'], ['#5a4a42', '#7d695a', '#473a35', '#cdb795']][seed % 3]
+  for (let j = 0; j < NZ; j++) {
+    const top: number[] = []
+    const under: number[] = []
+    for (let i = 0; i < NX; i++) {
+      const [a, b, c, d] = [roof(i / NX, j / NZ), roof(i / NX, (j + 1) / NZ), roof((i + 1) / NX, (j + 1) / NZ), roof((i + 1) / NX, j / NZ)]
+      top.push(...a, ...b, ...c, ...a, ...c, ...d)
+      under.push(...a, ...c, ...b, ...a, ...d, ...c)
+    }
+    g.tris(top, strips[[0, 1, 2, 1, 3, 0][j]], 0.05)
+    g.tris(under, '#3a2a20', 0.03)
+  }
+  // Cloth walls behind and at the sides; the front stands open.
+  const inside = glow ? bright('#ffb04a', 1.35) : '#a8643a'
+  g.box(0, 0, -1.55, w * 0.94, 1.15, 0.06, strips[0])
+  g.box(0, 0, -0.75, w * 0.9, 1.75, 0.05, inside, { jitter: 0 })
+  for (const s of [-1, 1]) g.box(s * w * 0.465, 0, -0.35, 0.06, 1.2, 2.4, strips[1])
+  g.box(w * 0.12, 0, 0, 0.05, 1.7, 1.5, glow ? '#8a4a3a' : '#c4472f')
+  g.box(0, 0, 1.5, w * 0.6, 0.03, 1.7, '#a8322a')
+  g.box(0, 0.03, 1.5, w * 0.6, 0.012, 0.9, '#e0ac48')
+  g.box(0, 0.042, 1.5, w * 0.56, 0.012, 0.5, '#2f5f7a')
+  for (const s of [-0.34, 0, 0.34]) g.cyl(s * w, 0, 1.75, 0.045, 0.055, 1.72, W.acacia, 5)
+  for (const s of [-1, 1]) {
+    loft(g, [[s * w * 0.42, 1.55, 1.95, 0.018, 0.018], [s * w * 0.56, 0, 3, 0.018, 0.018]], '#d8c08a', { sides: 3 })
+    leafy(g, s * w * 0.28, 0.2, 0.5, 0.42, 0.24, 0.3, s > 0 ? '#c98a3a' : '#3f7f8f')
+  }
+  jar(g, w * 0.36, 0, 2.15, 0.46, '#b5733f')
   return g.build(2)
 }
 
@@ -748,11 +780,21 @@ export function fallenTrunk(seed: number): BufferGeometry {
 export function willow(seed: number): BufferGeometry {
   const r = rng(seed)
   const g = new Geo(r)
-  const h = 3 + r() * 1.5
-  g.cyl(0, 0, 0, 0.2, 0.3, h, '#6b5038', 6)
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * Math.PI * 2
-    g.add(new IcosahedronGeometry(1, 0), place(Math.cos(a) * 1.1, h - 0.3 - r() * 0.8, Math.sin(a) * 1.1).multiply(new Matrix4().makeScale(0.8, 1.5, 0.8)), i % 2 ? J.willow : J.willowDark, 0.06)
+  const h = 3.2 + r() * 1.4
+  loft(g, [[0, -0.1, 0, 0.42, 0.42], [0.05, 0.6, 0, 0.27, 0.27], [-0.05, h * 0.7, 0, 0.2, 0.2], [0, h, 0, 0.1, 0.1]], '#75593f', { sides: 7 })
+  leafy(g, 0, h + 0.25, 0, 1.25, 0.85, 1.25, J.willow, 1.08)
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + r() * 0.4
+    leafy(g, Math.cos(a) * 1.15, h - 0.25 - r() * 0.3, Math.sin(a) * 1.15, 0.85, 0.75, 0.85, i % 2 ? J.willow : J.willowDark)
+  }
+  // Long shoots hanging down all round.
+  for (let i = 0; i < 20; i++) {
+    const a = (i / 20) * Math.PI * 2 + r() * 0.2
+    const far = 1.5 + r() * 0.5
+    const [x, z, y] = [Math.cos(a) * far, Math.sin(a) * far, h - 0.35]
+    const [px, pz, low] = [-Math.sin(a) * 0.17, Math.cos(a) * 0.17, y - 1.5 - r() * 0.9]
+    const [tx, tz] = [x * 1.08, z * 1.08]
+    g.tris([x + px, y, z + pz, x - px, y, z - pz, tx, low, tz, x - px, y, z - pz, x + px, y, z + pz, tx, low, tz], i % 2 ? '#86b050' : '#6a9644')
   }
   return g.build(2)
 }

@@ -194,6 +194,10 @@ export interface PathPaint {
   /** Pebbles lying in it, and flat stepping stones set in it. */
   pebbles?: [color: string, n: number]
   slabs?: string
+  /** Close-set small paving, worn and sunk in places. */
+  cobbles?: readonly string[]
+  /** Grass grown in between the trodden lanes. */
+  verge?: readonly string[]
   /** Footprints of a people on the move. */
   prints?: boolean
   puddles?: string
@@ -253,6 +257,36 @@ export function pathTexture(seed: number, p: PathPaint): Texture {
       }
     }
   }
+  if (p.cobbles)
+    for (let row = 0; row < 32; row++)
+      for (let x = (row % 2) * 17 - 10 + r() * 6; x < W; x += 36 + r() * 8) {
+        // Mostly in the middle; towards the sides the sand has them.
+        if (r() < 0.1 + Math.abs(x / W - 0.5) * 0.9) continue
+        const y = row * 32 + 16
+        g.fillStyle = 'rgba(60,34,14,0.28)'
+        blob(g, x + 2, y + 3, 34, 27, r)
+        g.fillStyle = p.cobbles[Math.floor(r() * p.cobbles.length)]
+        blob(g, x, y, 32, 25, r)
+        g.fillStyle = 'rgba(255,255,255,0.15)'
+        blob(g, x - 2, y - 4, 22, 11, r)
+      }
+  if (p.verge)
+    for (const lx of [W * 0.36, W * 0.64, 40, W - 40])
+      for (let i = 0; i < 420; i++) {
+        const x = lx + (r() + r() - 1) * 34
+        const y = r() * H
+        const h = 7 + r() * 13
+        g.globalAlpha = 0.75
+        g.strokeStyle = p.verge[Math.floor(r() * p.verge.length)]
+        g.lineWidth = 2.6
+        for (const yy of [y, y + H]) {
+          g.beginPath()
+          g.moveTo(x, yy)
+          g.lineTo(x + (r() - 0.5) * 9, yy - h)
+          g.stroke()
+        }
+      }
+  g.globalAlpha = 1
   speckle(g, W, H, 700, r, p.dark, p.light, 5)
   if (p.prints) {
     g.fillStyle = p.dark
@@ -328,16 +362,17 @@ export function pathTexture(seed: number, p: PathPaint): Texture {
 }
 
 function blob(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: () => number) {
+  // A rounded, uneven stone: curves through the middles between its corners.
   g.beginPath()
-  const n = 7
-  for (let i = 0; i <= n; i++) {
-    const a = ((i % n) / n) * Math.PI * 2
-    const k = i === n ? 1 : 0.86 + r() * 0.22
-    const px = x + Math.cos(a) * (w / 2) * k
-    const py = y + Math.sin(a) * (h / 2) * k
-    if (i === 0) g.moveTo(px, py)
-    else g.lineTo(px, py)
-  }
+  const n = 8
+  const pts = Array.from({ length: n }, (_, i) => {
+    const a = (i / n) * Math.PI * 2
+    const k = 0.94 + r() * 0.24
+    return [x + Math.cos(a) * (w / 2) * k, y + Math.sin(a) * (h / 2) * k]
+  })
+  const mid = (i: number) => [(pts[i % n][0] + pts[(i + 1) % n][0]) / 2, (pts[i % n][1] + pts[(i + 1) % n][1]) / 2]
+  g.moveTo(mid(0)[0], mid(0)[1])
+  for (let i = 1; i <= n; i++) g.quadraticCurveTo(pts[i % n][0], pts[i % n][1], mid(i)[0], mid(i)[1])
   g.fill()
 }
 

@@ -2,7 +2,7 @@ import { type BufferGeometry, IcosahedronGeometry, Matrix4, SphereGeometry, type
 import { Geo, place } from '../../world/city3d/geo'
 import { rng } from '../../world/city3d/space'
 import { bright } from './curve'
-import { E, J, jar, lump, W } from './props'
+import { E, J, jar, leafy, lump, tent, W } from './props'
 
 /**
  * The models of the places added later (the Nile, Elim, Sinai, the camp by
@@ -14,7 +14,6 @@ import { E, J, jar, lump, W } from './props'
 
 const FLAME = bright('#ff7a1e', 1.7)
 const FLAME_CORE = bright('#ffd873', 1.7)
-const LAMP = bright('#ffb04a', 1.5)
 const SKINS = ['#c98d5a', '#a86c42', '#e0ab7c', '#8a5636']
 
 function ball(g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: ColorRepresentation, detail = 1, jitter = 0.04) {
@@ -482,16 +481,7 @@ export function roller(seed: number, colors: readonly [string, string]): BufferG
 
 /** A tent with a lamp burning in it: the doorway and the seams glow. */
 export function tentLit(seed: number): BufferGeometry {
-  const r = rng(seed)
-  const g = new Geo(r)
-  const w = 4 + r()
-  g.prism(0, 0, 0, w, 2.4, 3.4, '#54403c', { ry: Math.PI / 2 })
-  for (let i = 0; i < 3; i++) g.box(0, 0.45 + i * 0.55, 1.7, w * (0.86 - i * 0.22), 0.12, 0.05, '#8a6a58')
-  g.box(0, 0, 1.74, 1.1, 1.5, 0.04, LAMP, { jitter: 0 })
-  g.box(-0.62, 0, 1.82, 0.3, 1.7, 0.05, '#6a4e48', { rz: -0.12 })
-  g.box(0.62, 0, 1.82, 0.3, 1.7, 0.05, '#6a4e48', { rz: 0.12 })
-  jar(g, 1.5, 0, 2.2, 0.5, '#a8643a')
-  return g.build(2)
+  return tent(seed, true)
 }
 
 /** Jump: a bed of embers right across the lane, little flames on it. */
@@ -601,17 +591,17 @@ export function olive(seed: number): BufferGeometry {
   g.cyl(-0.1, 1.1, 0, 0.16, 0.26, 1.2, '#7a6650', 6, { rz: -0.55, rx: 0.2 })
   for (let i = 0; i < 8; i++) {
     const a = (i / 8) * Math.PI * 2
-    ball(g, Math.cos(a) * (0.9 + r() * 0.3), 2.5 + r() * 0.7, Math.sin(a) * (0.9 + r() * 0.3), 0.95, 0.68, 0.95, ['#8fae72', '#7b9c60', '#a4bf86'][i % 3], i % 2, 0.08)
+    leafy(g, Math.cos(a) * (0.9 + r() * 0.3), 2.5 + r() * 0.7, Math.sin(a) * (0.9 + r() * 0.3), 0.95, 0.68, 0.95, ['#8fae72', '#7b9c60', '#a4bf86'][i % 3], 1, i % 2)
   }
-  ball(g, 0, 3.2, 0, 1, 0.65, 1, '#a4bf86', 1)
+  leafy(g, 0, 3.2, 0, 1, 0.65, 1, '#a4bf86')
   return g.build(2)
 }
 
 export function cypress(seed: number): BufferGeometry {
   const g = new Geo(rng(seed))
   g.cyl(0, 0, 0, 0.15, 0.2, 0.7, '#6b4a2e', 6)
-  ball(g, 0, 2, 0, 0.72, 1.6, 0.72, '#4a8044', 1, 0.08)
-  ball(g, 0, 3.9, 0, 0.52, 1.7, 0.52, '#578f4c', 1, 0.08)
+  leafy(g, 0, 2, 0, 0.72, 1.6, 0.72, '#4a8044')
+  leafy(g, 0, 3.7, 0, 0.5, 1.8, 0.5, '#578f4c')
   return g.build(2)
 }
 
