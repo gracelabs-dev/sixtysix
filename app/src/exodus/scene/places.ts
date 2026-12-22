@@ -349,9 +349,9 @@ export function pool(seed: number): BufferGeometry {
   g.cyl(0, 0, 0, 3.1, 3.2, 0.09, '#2fa7b4', 18)
   g.cyl(0, 0.02, 0, 2.5, 2.5, 0.09, '#43c4c8', 18)
   g.cyl(0.3, 0.05, 0.2, 1.3, 1.3, 0.08, '#86e6de', 14)
-  for (let i = 0; i < 15; i++) {
-    const a = (i / 15) * Math.PI * 2 + r() * 0.2
-    const s = 0.3 + r() * 0.4
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + r() * 0.2
+    const s = 0.42 + r() * 0.4
     lump(g, Math.cos(a) * 3.2, s * 0.4, Math.sin(a) * 3.2, s * 1.3, s * 0.8, s, i % 3 ? W.rockPale : '#c9b48a', seed + i)
     if (i % 3 === 0) for (let k = 0; k < 4; k++) g.cone(Math.cos(a) * 3.4 + (r() - 0.5) * 0.6, 0, Math.sin(a) * 3.4 + (r() - 0.5) * 0.6, 0.09, 1 + r() * 0.8, '#5fae4c', 4, { rz: (r() - 0.5) * 0.4 })
   }
@@ -738,7 +738,7 @@ export function spring(seed: number): BufferGeometry {
 /** A light: a little flame, the light of a lamp; centred on its middle. */
 export function light(): BufferGeometry {
   const g = new Geo(rng(71))
-  const drop = new SphereGeometry(1, 8, 6)
+  const drop = new SphereGeometry(1, 6, 5)
   const p = drop.getAttribute('position')
   // Drawn out to a point at the top.
   for (let i = 0; i < p.count; i++) {

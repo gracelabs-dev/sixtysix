@@ -441,7 +441,11 @@ export function scrollTexture(words: string): Texture {
   grad.addColorStop(0, '#fff6d8')
   grad.addColorStop(1, '#f2dba2')
   g.fillStyle = grad
-  g.fillRect(24, 24, W - 48, H - 48)
+  g.fillRect(0, 0, W, H)
+  // (Darker along its edges: the picture has no see-through parts.)
+  g.fillStyle = 'rgba(138,90,42,0.55)'
+  g.fillRect(0, 0, W, 9)
+  g.fillRect(0, H - 9, W, 9)
   roll(0)
   roll(W - 46)
   g.fillStyle = '#5a2408'

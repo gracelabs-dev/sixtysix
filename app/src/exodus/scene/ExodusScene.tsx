@@ -614,6 +614,8 @@ class ExodusWorld {
   private shadeModels() {
     const todo = [...this.models].filter(([name]) => !NO_SHADE.test(name))
     const slice = () => {
+      // Never during a run (Run was tapped at once): the rest waits for the next card.
+      if (this.running) return void (this.shading = setTimeout(slice, 500))
       const until = performance.now() + 6
       do {
         const next = todo.shift()
@@ -626,6 +628,7 @@ class ExodusWorld {
     }
     this.shading = setTimeout(slice, 60)
   }
+  private running = false
   private shading: ReturnType<typeof setTimeout> | undefined
 
   /** `wake` asks the canvas for a frame. */
@@ -708,6 +711,7 @@ class ExodusWorld {
   }
 
   frame(r: Run, real: number, camera: PerspectiveCamera, setDpr: (dpr: number) => void, word: (n: number) => string) {
+    this.running = real > 0 && r.phase !== 'over'
     this.warmUp()
     // The first frame after a wait (the pause card, a hidden tab) is not a slow frame.
     real = Math.min(real, 0.1)
@@ -791,8 +795,11 @@ class ExodusWorld {
     }
 
     // Feet kick up a little sand while running, more while sliding under something.
-    if (r.boosting && !this.sprinting && r.phase === 'run' && real > 0) playSfx('runSprint')
-    this.sprinting = r.boosting && r.phase === 'run'
+    // (Once the sprint is well under way: a slow swipe is not a sprint.)
+    if (r.boost > 0.45 && !this.sprinting) {
+      this.sprinting = true
+      if (r.phase === 'run') playSfx('runSprint')
+    } else if (r.boost < 0.05) this.sprinting = false
     const kick = p.roll > 0 ? 1.6 : 0.5 + r.boost * 0.9
     if (real > 0 && !p.airborne && r.phase !== 'over' && Math.random() < kick * r.timeScale + 0.05)
       this.dust.emit(PUFF.kick, p.x + (Math.random() - 0.5) * 0.5, 0.1, 0.3, (Math.random() - 0.5) * 1.2, 0.6 + Math.random(), 2)

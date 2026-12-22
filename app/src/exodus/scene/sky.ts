@@ -104,13 +104,14 @@ class Far {
     const r = rng(seed)
     const C = new Color(color)
     const H = new Color(haze)
-    const n = 90
-    const half = 620
+    // Wide enough for a landscape screen in a sprint, when the view is at its widest.
+    const n = 190
+    const half = 1310
     const ph = [r() * 9, r() * 9, r() * 9]
     const y = (i: number) => {
-      const u = i / n
+      const u = (i / n) * 2.11 - 0.555
       let k = 0.5 + 0.28 * Math.sin(u * 14 + ph[0]) + 0.16 * Math.sin(u * 31 + ph[1])
-      k += jag * (0.22 * (1 - 2 * Math.abs(((u * 13 + ph[2]) % 1) - 0.5)) + 0.12 * (r() - 0.5))
+      k += jag * (0.22 * (1 - 2 * Math.abs(((u * 13 + ph[2] + 20) % 1) - 0.5)) + 0.12 * (r() - 0.5))
       if (mesa) k = k > 0.55 ? 0.92 : k > 0.34 ? 0.5 : 0.24
       return FOOT + height * Math.max(0.12, k)
     }
@@ -122,8 +123,8 @@ class Far {
       // Facets catch the light in turn.
       const k = 1 + (r() - 0.5) * 0.14 + (ny > py ? 0.05 : -0.05)
       const top = C.clone().multiplyScalar(k)
-      this.tri([px, FOOT - 30, z], [x, FOOT - 30, z], [x, ny, z], H, H, top)
-      this.tri([px, FOOT - 30, z], [x, ny, z], [px, py, z], H, top, top)
+      this.tri([px, FOOT - 260, z], [x, FOOT - 260, z], [x, ny, z], H, H, top)
+      this.tri([px, FOOT - 260, z], [x, ny, z], [px, py, z], H, top, top)
       px = x
       py = ny
     }
