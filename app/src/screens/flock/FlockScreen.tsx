@@ -4,6 +4,7 @@ import { FLOCK_CLUE_MAX, FLOCK_GUESS_MAX, FLOCK_MAX_LAPS, FLOCK_MAX_PLAYERS, FLO
 import { useGameStore } from '../../game/store'
 import { isLeader, lastFlockCode, useFlockStore } from '../../flock/flockStore'
 import { Avatar } from '../../avatars/Avatar'
+import { GameHero } from '../shell/GameHero'
 import { OnlineEntry } from '../shell/OnlineEntry'
 import { KickButton, PlayersFab } from '../shell/KickControls'
 import { SetupView } from './local/LocalFlockScreen'
@@ -141,10 +142,7 @@ function FlockMenu() {
         <InfoButton id="flock" />
       </header>
       <div className="fl-body fl-menu">
-        <motion.div className="fl-hero" {...popIn}>
-          <span className="fl-hero-icons">🐑🐑🐺🐑</span>
-          <p>{t('flock.menu.intro')}</p>
-        </motion.div>
+        <GameHero art="/art/banner-flock.webp" intro={t('flock.menu.intro')} />
 
         <div className="be-modes" role="tablist" aria-label={t('flock.menu.modeLabel')}>
           {(['online', 'local'] as const).map((m) => (

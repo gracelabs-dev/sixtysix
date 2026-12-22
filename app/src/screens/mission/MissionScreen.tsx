@@ -15,6 +15,7 @@ import { useGameStore } from '../../game/store'
 import { isLeader, lastMissionCode, myAnswerTo, useMissionStore, useMySeat } from '../../mission/missionStore'
 import { MapView } from '../../mission/MapView'
 import { baseMapProps, nameOf, questionIn, regionName, rich, seatColour, seatName, useJoinOrigin } from '../../mission/util'
+import { GameHero } from '../shell/GameHero'
 import { OnlineEntry } from '../shell/OnlineEntry'
 import { KickButton, PlayersFab } from '../shell/KickControls'
 import { Avatar } from '../../avatars/Avatar'
@@ -118,11 +119,7 @@ function MissionMenu() {
         <InfoButton id="mission" />
       </header>
       <div className="ms-body ms-menu">
-        <motion.div className="ms-hero" {...popIn}>
-          <span className="ms-hero-icons">🏰⚔️🗺️</span>
-          <p>{t('mission.menu.intro')}</p>
-          <small>{t('mission.menu.meta')}</small>
-        </motion.div>
+        <GameHero art="/art/banner-mission.webp" intro={t('mission.menu.intro')} meta={t('mission.menu.meta')} />
         <OnlineEntry
           create={create}
           join={join}

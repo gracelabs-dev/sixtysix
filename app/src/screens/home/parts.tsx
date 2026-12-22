@@ -28,15 +28,17 @@ export function Top({ title, onBack, onMarket }: { title: string; onBack: () => 
 /** The short confirmation line ("Collected 12 bricks"). */
 export function Toast() {
   const toast = usePlotStore((s) => s.toast)
+  const key = toast?.key
+  useEffect(() => {
+    if (!key) return
+    const id = window.setTimeout(() => usePlotStore.setState({ toast: null }), 2200)
+    return () => window.clearTimeout(id)
+  }, [key])
+  // One bubble: a new message changes its words instead of popping a second one over it.
   return (
     <AnimatePresence>
       {toast && (
-        <motion.div
-          key={toast.key}
-          className="hp-toast"
-          {...popIn}
-          onAnimationComplete={() => setTimeout(() => usePlotStore.setState((s) => (s.toast?.key === toast.key ? { toast: null } : s)), 1800)}
-        >
+        <motion.div key="toast" className="hp-toast" role="status" {...popIn}>
           {toast.text}
         </motion.div>
       )}

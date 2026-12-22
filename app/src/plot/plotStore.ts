@@ -57,7 +57,18 @@ export interface HomeInfo {
 
 type Res<T = object> = ({ ok: true; plot: PlotState; coins: number; rev?: number; now: number; home?: HomeInfo } & T) | { ok: false; error: string }
 
-async function call<T = object>(path: string, body?: unknown): Promise<Res<T>> {
+/** What is on its way: a second tap on the same thing joins the first instead of paying twice. */
+const inFlight = new Map<string, Promise<unknown>>()
+function call<T = object>(path: string, body?: unknown): Promise<Res<T>> {
+  const key = path + JSON.stringify(body ?? null)
+  const running = inFlight.get(key) as Promise<Res<T>> | undefined
+  if (running) return running
+  const p = send<T>(path, body).finally(() => inFlight.delete(key))
+  inFlight.set(key, p)
+  return p
+}
+
+async function send<T>(path: string, body?: unknown): Promise<Res<T>> {
   const token = getToken()
   if (!token) return { ok: false, error: 'Sign in to build' }
   const res = await authedJson<Res<T>>(token, `/api/plot${path}`, body)
@@ -207,9 +218,33 @@ interface PlotStore {
   openMarket: (from: 'home' | null) => void
 }
 
+/** How long a request may take before the buttons show it. */
+const SLOW_MS = 600
+
 export const usePlotStore = create<PlotStore>((set, get) => {
+  // Buttons only grey out when the server is slow: greying on every quick answer made the screens flicker.
+  let slow = 0
+  const begin = () => {
+    window.clearTimeout(slow)
+    slow = window.setTimeout(() => set({ busy: true }), SLOW_MS)
+  }
+  // Trades wait for each other, so quick taps on "Sell" all count.
+  let trades: Promise<unknown> = Promise.resolve()
+  const trade = (path: '/buy' | '/sell', material: Material, qty: number): Promise<boolean> => {
+    const next = trades.then(async () => {
+      if (path === '/sell' && (get().plot?.inventory[material] ?? 0) < qty) return false
+      begin()
+      return !!take(await call(path, { material, qty }))
+    })
+    trades = next.catch(() => {})
+    return next
+  }
+
+  /** Server time of the newest plot shown: a late, older answer never replaces it. */
+  let newest = 0
   /** Apply a server answer; returns it narrowed when ok. */
   function take<T>(res: Res<T>): (Res<T> & { ok: true }) | null {
+    window.clearTimeout(slow)
     if (!res.ok) {
       set({ error: res.error, busy: false })
       return null
@@ -219,7 +254,10 @@ export const usePlotStore = create<PlotStore>((set, get) => {
       seen = { ...res.plot.levels }
       saveSeen(seen)
     }
-    set({ plot: res.plot, home: res.home ?? get().home, offset: res.now - Date.now(), error: '', busy: false, seen })
+    if (res.now >= newest || !get().plot) {
+      newest = res.now
+      set({ plot: res.plot, home: res.home ?? get().home, offset: res.now - Date.now(), error: '', busy: false, seen })
+    } else set({ error: '', busy: false })
     adoptCoins(res.coins, res.rev)
     return res as Res<T> & { ok: true }
   }
@@ -258,15 +296,9 @@ export const usePlotStore = create<PlotStore>((set, get) => {
       return ok
     },
 
-    buy: async (material, qty) => {
-      set({ busy: true })
-      return !!take(await call('/buy', { material, qty }))
-    },
+    buy: (material, qty) => trade('/buy', material, qty),
 
-    sell: async (material, qty) => {
-      set({ busy: true })
-      return !!take(await call('/sell', { material, qty }))
-    },
+    sell: (material, qty) => trade('/sell', material, qty),
 
     stall: null,
 
@@ -276,14 +308,14 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     offerLot: async (material, qty, price) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ lots: StallLot[] }>('/stall/offer', { material, qty, price }))
       if (res) set({ stall: res.lots })
       return !!res
     },
 
     takeLot: async (id, kind) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ lots: StallLot[] }>(`/stall/${kind}`, { id }))
       if (res) set({ stall: res.lots })
       else void get().loadStall() // somebody was quicker: show the stall as it is now
@@ -291,12 +323,12 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     upgrade: async (building, buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/upgrade', { building, buyMissing }))
     },
 
     collect: async (building) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ collected: Materials }>('/collect', building ? { building } : {}))
       return res ? res.collected : null
     },
@@ -310,7 +342,7 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     startScroll: async () => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ scrollId: string; questions: ScrollQuestion[] }>('/scroll', { locale: useLocale.getState().locale }))
       if (res) set({ scroll: { id: res.scrollId, questions: res.questions } })
     },
@@ -318,7 +350,7 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     answerScroll: async (answers, building) => {
       const round = get().scroll
       if (!round) return
-      set({ busy: true })
+      begin()
       const res = take(
         await call<ScrollResult>('/scroll/answer', {
           scrollId: round.id,
@@ -332,40 +364,40 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     closeScroll: () => set({ scroll: null }),
 
     sow: async (field, crop, buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/sow', { field, crop, buyMissing }))
     },
 
     harvest: async (field) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ collected: Materials }>('/harvest', field ? { field } : {}))
       return res ? res.collected : null
     },
 
     bake: async (grain, amount, buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/bake', { grain, amount, buyMissing }))
     },
 
     feedFold: async (buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/feed', { target: 'fold', buyMissing }))
     },
 
     feedBuilders: async (building, buyMissing) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ cutMs: number }>('/feed', { target: 'build', building, buyMissing }))
       return res ? res.cutMs : null
     },
 
     helpBuild: async (building) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ cutMs: number }>('/apprentice', { building }))
       return res ? res.cutMs : null
     },
 
     startRoad: async (dest, workers, trip = 'short') => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ roadId: string; questions: ScrollQuestion[] }>('/expedition', { dest, trip, workers, locale: useLocale.getState().locale }))
       if (res) set({ road: { id: res.roadId, dest, trip, workers, questions: res.questions } })
       return !!res
@@ -374,7 +406,7 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     setOut: async (answers, buyMissing) => {
       const round = get().road
       if (!round) return false
-      set({ busy: true })
+      begin()
       const res = take(await call<{ right: number; correct: number[] }>('/expedition/start', { roadId: round.id, answers, buyMissing }))
       if (res) set({ road: { ...round, result: { right: res.right, correct: res.correct } } })
       return !!res
@@ -383,7 +415,7 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     closeRoad: () => set({ road: null }),
 
     startRaid: async (field) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ raidId: string; questions: ScrollQuestion[] }>('/raid', { field, locale: useLocale.getState().locale }))
       if (res) set({ challenge: { kind: 'raid', id: res.raidId, field, questions: res.questions }, selected: null })
     },
@@ -397,56 +429,56 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     startThreat: async () => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ threatId: string; questions: ScrollQuestion[] }>('/threat', { locale: useLocale.getState().locale }))
       if (res) set({ challenge: { kind: 'threat', id: res.threatId, questions: res.questions }, selected: null })
     },
 
     repair: async (building, buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/repair', { building, buyMissing }))
     },
 
     welcomeVisitors: async (buyMissing) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/visitors', { buyMissing }))
     },
 
     payTax: async () => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/tax', {}))
     },
 
     bringTithe: async () => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ gift: Materials }>('/tithe', {}))
       return res ? res.gift : null
     },
 
     giveTemple: async (material, qty) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/temple', { material, qty }))
     },
 
     takeJob: async (id) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/job', { id }))
     },
 
     startShift: async () => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ quizId: string; questions: ScrollQuestion[] }>('/job/shift', { locale: useLocale.getState().locale }))
       if (res) set({ challenge: { kind: 'shift', id: res.quizId, questions: res.questions }, workOpen: false })
     },
 
     startExam: async () => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ quizId: string; questions: ScrollQuestion[] }>('/governor/exam', { locale: useLocale.getState().locale }))
       if (res) set({ challenge: { kind: 'exam', id: res.quizId, questions: res.questions }, workOpen: false })
     },
 
     govern: async (change) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/governor', change))
     },
 
@@ -457,14 +489,14 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     setTempleOpen: (open) => set({ templeOpen: open }),
 
     buyCaravan: async (qty) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/caravan', { qty }))
     },
 
     answerChallenge: async (answers) => {
       const ch = get().challenge
       if (!ch) return false
-      set({ busy: true })
+      begin()
       if (ch.kind === 'shift' || ch.kind === 'exam') {
         const r = take(await call<{ right: number; correct: number[]; earned?: number; collected?: Materials; passed?: boolean; seat?: 'governor' | 'candidate' }>('/quiz/answer', { quizId: ch.id, answers }))
         if (r) set({ challenge: { ...ch, result: { right: r.right, correct: r.correct, coins: r.earned, collected: r.collected, passed: r.passed, seat: r.seat } } })
@@ -489,28 +521,28 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     closeChallenge: () => set({ challenge: null }),
 
     startRound: async () => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/round', {}))
     },
 
     finishRound: async (n) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ earned: number; collected: Materials }>('/round/finish', { n }))
       return res && { earned: res.earned, collected: res.collected }
     },
 
     buyDecor: async (kind, x, z, turn) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/decor', { kind, x, z, turn }))
     },
 
     moveDecor: async (id, x, z, turn) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/decor/move', { id, x, z, turn }))
     },
 
     sellDecor: async (id) => {
-      set({ busy: true })
+      begin()
       return !!take(await call('/decor/sell', { id }))
     },
 
@@ -527,7 +559,7 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     unload: async (id) => {
-      set({ busy: true })
+      begin()
       const res = take(await call<{ collected: Materials }>('/expedition/unload', { id }))
       return res ? res.collected : null
     },

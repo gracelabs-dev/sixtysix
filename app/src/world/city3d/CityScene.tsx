@@ -31,7 +31,7 @@ import { LOTS, lotOpen } from '../cityLayout'
 import { homesOf, townsfolk } from '../cityTownsfolk'
 import { HOUSE_TOP, MAX_DIST, MIN_DIST, NAME_DIST, START_DIST, START_POLAR, type Bridge, type LabelSpec } from './bridge'
 import { buildCity, type LandmarkSpot } from './buildings'
-import { configureRig, useDisposeOnUnmount } from './rig'
+import { configureRig, pivotSeat, useDisposeOnUnmount } from './rig'
 import { lotFenceGeometries } from './fence'
 import { freeLotGeometry, houseGeometries, pennantGeometry, signPostGeometry, weedGeometry } from './houses'
 import { placeSpots } from './places'
@@ -97,6 +97,9 @@ const up = new Vector3(0, 1, 0)
 const slope = new Vector3()
 
 /** Where the camera was when the city last closed (position, target), for this session. */
+const CAMERA = { minDist: MIN_DIST, maxDist: MAX_DIST, minPolar: 0.12, maxPolar: 1.3, boundary: [new Vector3(-HALF - 10, -60, -HALF - 10), new Vector3(HALF + 10, 120, HALF + 10)] as [Vector3, Vector3] }
+/** The camera stays at least this far above the ground. */
+const EYE_CLEAR = 5
 let lastView: [number, number, number, number, number, number] | null = null
 
 /** A lot's house turns by quarters, by lot number, so streets don't look stamped (and its square yard stays square to the street). */
@@ -465,7 +468,7 @@ export function CityScene({ residents, me, found, labels, bridge, start, still, 
     if (!c) return
     bridge.controls = c
     bridge.invalidate = invalidate
-    configureRig(c, { minDist: MIN_DIST, maxDist: MAX_DIST, minPolar: 0.12, maxPolar: 1.3, boundary: [new Vector3(-HALF - 10, -20, -HALF - 10), new Vector3(HALF + 10, 40, HALF + 10)] })
+    configureRig(c, CAMERA)
     if (lastView) {
       // Back from a visit (or the list): the city as it was left.
       c.setLookAt(...lastView, false)
@@ -487,6 +490,8 @@ export function CityScene({ residents, me, found, labels, bridge, start, still, 
   // ── Every frame: target on the ground, haze with the zoom, labels, compass ──
   const v = useMemo(() => new Vector3(), [])
   const target = useMemo(() => new Vector3(), [])
+  const seat = useMemo(() => pivotSeat(surfaceAt, CAMERA), [])
+  const haze = useRef(0)
   const shown = useRef('')
   const lastLimits = useRef('')
   const ready = useRef(false)
@@ -518,11 +523,19 @@ export function CityScene({ residents, me, found, labels, bridge, start, still, 
     if (!c) return
     c.getTarget(target)
     const ground = surfaceAt(target.x, target.z)
-    if (Math.abs(ground - target.y) > 0.05 && !c.active) c.moveTo(target.x, target.y + (ground - target.y) * 0.2, target.z, false)
-    const dist = c.distance
+    seat(c)
+    // Low over rising ground: lift the camera clear of it, only as far as needed.
+    const eye = state.camera.position
+    const sunk = Math.max(ground, surfaceAt(eye.x, eye.z)) + EYE_CLEAR - eye.y
+    if (sunk > 0.05) void c.moveTo(target.x, target.y + sunk * 0.5, target.z, true)
+    // Eased: seating the pivot changes the distance, not the picture, so the haze must not jump.
+    const real = c.distance
+    haze.current = haze.current ? haze.current + (real - haze.current) * 0.12 : real
+    if (Math.abs(real - haze.current) > 0.3) invalidate()
+    const dist = real
     const fog = scene.fog as Fog
-    fog.near = dist * 0.8 + 20
-    fog.far = dist * 2 + 90
+    fog.near = haze.current * 0.8 + 20
+    fog.far = haze.current * 2 + 90
     // The shadow follows the view: at rest it is fitted to what is on screen (a few times sharper close up) and
     // drawn once; while the camera moves it stays, unless the view leaves it: then the whole city's, once.
     {

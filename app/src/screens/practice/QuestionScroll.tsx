@@ -82,7 +82,7 @@ export function AnswerGrid({
             whileTap={answered ? undefined : { scale: 0.95 }}
             transition={{ ...spring.bouncy, delay: answered ? 0 : i * STAGGER }}
           >
-            <AnswerCard index={i} text={text} className={answered ? (isRight ? 'win' : 'dim') : ''} />
+            <AnswerCard index={i} text={text} className={answered ? (isRight ? 'win' : isWrongPick ? 'dim wrong' : 'dim') : ''} />
           </motion.button>
         )
       })}

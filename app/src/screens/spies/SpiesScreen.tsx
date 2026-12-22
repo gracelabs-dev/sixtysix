@@ -13,8 +13,9 @@ import {
 } from '@sixtysix/shared'
 import { useGameStore } from '../../game/store'
 import { isLeader, lastSpiesCode, useSpiesStore } from '../../spies/spiesStore'
+import { GameHero } from '../shell/GameHero'
 import { OnlineEntry } from '../shell/OnlineEntry'
-import { popIn, shake, spring, useIsFirstKey } from '../../motion'
+import { shake, spring, useIsFirstKey } from '../../motion'
 import { TRIBE, cardWord, chiefName, otherTeam, playerById, rich, statusLine, tribeName, useAfter, useJoinOrigin } from '../../spies/util'
 import { t as tr, tServer, useLocale, useT } from '../../i18n'
 import { InfoButton } from '../../tutorial/InfoButton'
@@ -114,12 +115,7 @@ function SpiesMenu() {
         <InfoButton id="spies" />
       </header>
       <div className="ts-body ts-menu">
-        <motion.div className="ts-hero" {...popIn}>
-          <span className="ts-hero-icons">🦁🍇🐂</span>
-          <p>{t('spies.menu.intro')}</p>
-          <small>{t('spies.menu.meta')}</small>
-        </motion.div>
-        <p className="be-mode-note">{t('spies.menu.online')}</p>
+        <GameHero art="/art/banner-spies.webp" intro={t('spies.menu.intro')} meta={t('spies.menu.meta')} />
         <OnlineEntry
           create={create}
           join={join}

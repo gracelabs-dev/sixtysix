@@ -79,12 +79,15 @@ function List() {
     <>
       {error && <p className="dl-error">{tServer(error)}</p>}
       {duels.length === 0 && (
-        <>
+        <div className="lbx-empty">
+          <span className="lbx-empty-icon" aria-hidden>
+            ⚔️
+          </span>
           <p className="tab-note">{t('duel.list.empty')}</p>
-          <button className="tab-banner" onClick={() => goTo('jerusalem')}>
+          <button className="btn-play" onClick={() => goTo('jerusalem')}>
             {t('duel.list.toCity')}
           </button>
-        </>
+        </div>
       )}
       <Section title={t('duel.list.incoming')} duels={incoming} />
       <Section title={t('duel.list.yourMove')} duels={move} />

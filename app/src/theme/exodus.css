@@ -153,19 +153,17 @@
   transform-origin: left;
 }
 .ex-ready {
-  font: inherit;
-  font-weight: 700;
-  font-size: 16px;
-  padding: 9px 26px;
-  border: 0;
-  border-radius: 999px;
-  background: linear-gradient(180deg, #f0c552, #c9902e);
-  color: #3a210e;
-  box-shadow: 0 3px 0 #8a5a10;
+  font: 900 16px/1.15 'Cinzel', Georgia, serif;
+  padding: 10px 26px;
+  border: 2px solid #1d0f06;
+  border-radius: 12px;
+  background: linear-gradient(#ffe89f, #e9b23a 55%, #c98a12);
+  color: #2b1408;
+  box-shadow: 0 4px 0 #1d0f06, inset 0 2px 0 rgb(255 255 255 / 0.4);
 }
 .ex-ready:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #8a5a10;
+  transform: translateY(3px);
+  box-shadow: 0 1px 0 #1d0f06;
 }
 
 .ex-over {
@@ -176,7 +174,7 @@
   transform: translate(-50%, -50%);
   padding: 22px;
   border-radius: 14px;
-  background: #f4e4bc;
+  background: radial-gradient(circle at 50% 0, #fbf0d0, #ecd6a2);
   color: #3a210e;
   text-align: center;
   box-shadow:
@@ -186,9 +184,9 @@
   animation: ex-in 0.4s ease-out;
 }
 .ex-over h2 {
-  margin: 0 0 12px;
-  font-size: 24px;
-  color: #8a2a1a;
+  margin: 0 0 10px;
+  font: 700 27px/1.15 'Cinzel Decorative', Georgia, serif;
+  color: #6b1d0e;
 }
 .ex-over .ex-q {
   font-size: 17px;
@@ -519,10 +517,10 @@
 }
 .ex-big {
   display: block;
-  margin: 8px auto 0;
-  min-width: 180px;
+  width: 100%;
+  margin: 10px auto 0;
   font-size: 19px;
-  padding: 11px 30px;
+  padding: 14px 16px;
 }
 .ex-big:disabled {
   opacity: 0.6;
@@ -542,8 +540,8 @@
   position: absolute;
   top: 10px;
   right: 12px;
-  width: 30px;
-  height: 30px;
+  width: 40px;
+  height: 40px;
   border-radius: 50%;
   border: 2px solid #c9902e;
   background: #fff6dc;
@@ -710,23 +708,24 @@
 }
 .ex-daily {
   margin-top: 10px;
-  background: linear-gradient(180deg, #9fd3e8, #3f8fb8);
-  color: #0f2a3a;
-  box-shadow: 0 3px 0 #1f4f6a;
-  line-height: 1.15;
+  border-color: #e3b754;
+  background: linear-gradient(#43240f, #2a160a);
+  color: #ffe7a3;
+  box-shadow: 0 0 0 2px #1d0f06, 0 4px 0 2px #1d0f06;
+  font-size: 17px;
 }
 .ex-daily small {
   display: block;
-  font-size: 12px;
-  font-weight: 600;
-  opacity: 0.85;
+  margin-top: 4px;
+  font: 13px/1.3 Georgia, serif;
+  color: #f3e2bb;
 }
 .ex-tag {
   margin: 0 0 2px;
   font-size: 11px;
   letter-spacing: 0.16em;
   text-transform: uppercase;
-  color: #3f8fb8;
+  color: #8a5a10;
   font-weight: 700;
 }
 

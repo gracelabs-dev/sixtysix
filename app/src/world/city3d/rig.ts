@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from 'react'
-import { Box3, type Material, type Object3D, type Texture, type Vector3 } from 'three'
+import { Box3, Vector3, type Material, type Object3D, type Texture } from 'three'
 import type { CameraControls } from '@react-three/drei'
 import type { Bridge } from './bridge'
 
@@ -60,13 +60,16 @@ export interface RigLimits {
 export function configureRig(c: CameraControls, limits: RigLimits) {
   const A = (c.constructor as unknown as { ACTION: Record<string, number> }).ACTION
   c.mouseButtons.left = A.ROTATE as never
-  c.mouseButtons.right = A.TRUCK as never
+  c.mouseButtons.right = A.SCREEN_PAN as never
   c.mouseButtons.middle = A.DOLLY as never
   c.mouseButtons.wheel = A.DOLLY as never
-  // TRUCK slides along the ground (camera-controls 3), like dragging a map.
-  c.touches.one = A.TOUCH_TRUCK as never
+  // SCREEN_PAN slides along the ground, like dragging a map (TRUCK would climb with the tilted screen).
+  c.touches.one = A.TOUCH_SCREEN_PAN as never
   c.touches.two = A.TOUCH_DOLLY_ROTATE as never
-  c.touches.three = A.TOUCH_TRUCK as never
+  c.touches.three = A.TOUCH_SCREEN_PAN as never
+  // A tilted view foreshortens the ground: go further for the same finger travel, so the land stays under it.
+  const proto = Object.getPrototypeOf(c) as CameraControls
+  c.forward = (d, smooth) => proto.forward.call(c, d / Math.max(0.35, Math.cos(c.polarAngle)), smooth)
   c.minDistance = limits.minDist
   c.maxDistance = limits.maxDist
   c.minPolarAngle = limits.minPolar
@@ -79,13 +82,52 @@ export function configureRig(c: CameraControls, limits: RigLimits) {
   c.dollySpeed = 0.8
   c.setBoundary(new Box3(limits.boundary[0], limits.boundary[1]))
   if (limits.fixed) {
-    c.mouseButtons.left = A.TRUCK as never
-    c.touches.two = A.TOUCH_DOLLY_TRUCK as never
+    c.mouseButtons.left = A.SCREEN_PAN as never
+    c.touches.two = A.TOUCH_DOLLY_SCREEN_PAN as never
     c.minAzimuthAngle = c.maxAzimuthAngle = limits.fixed.azimuth
     c.minPolarAngle = c.maxPolarAngle = limits.fixed.polar
     // The land stays under the finger while dragging, then glides to a stop.
     c.draggingSmoothTime = 0.02
     c.smoothTime = 0.3
+  }
+}
+
+/**
+ * Zooming to a finger leaves the pivot above or below the ground. Once the camera rests, slide the pivot along the
+ * line of sight back onto it: the picture doesn't change, and the next pinch or turn goes round what you look at.
+ */
+export function pivotSeat(groundAt: (x: number, z: number) => number, limits: Pick<RigLimits, 'minDist' | 'maxDist' | 'boundary'>) {
+  const pos = new Vector3()
+  const aim = new Vector3()
+  const at = new Vector3()
+  const box = new Box3(limits.boundary[0], limits.boundary[1])
+  let tried = ''
+  return (c: CameraControls) => {
+    if (c.active) return
+    c.getTarget(aim)
+    if (Math.abs(groundAt(aim.x, aim.z) - aim.y) < 0.05) return
+    c.getPosition(pos)
+    const key = `${pos.x},${pos.y},${pos.z}`
+    if (key === tried) return
+    tried = key
+    const was = aim.distanceTo(pos)
+    const dir = aim.sub(pos).divideScalar(was)
+    if (dir.y > -0.05) return
+    const above = (s: number) => pos.y + dir.y * s - groundAt(pos.x + dir.x * s, pos.z + dir.z * s) > 0
+    let hi = 0
+    while (above(hi) && hi < limits.maxDist * 1.5) hi += 4
+    let lo = Math.max(0, hi - 4)
+    for (let i = 0; i < 8; i++) {
+      const mid = (lo + hi) / 2
+      if (above(mid)) lo = mid
+      else hi = mid
+    }
+    let d = Math.min(limits.maxDist, Math.max(limits.minDist, hi))
+    // Outside the boundary the next drag would jump back in.
+    while (d > limits.minDist && !box.containsPoint(at.copy(dir).multiplyScalar(d).add(pos))) d -= 1
+    if (Math.abs(d - was) < 0.05) return
+    at.copy(dir).multiplyScalar(d).add(pos)
+    void c.setLookAt(pos.x, pos.y, pos.z, at.x, at.y, at.z, false)
   }
 }
 
