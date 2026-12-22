@@ -27,6 +27,7 @@ import { PARCHMENT } from '../../art/textures'
 import { PaintedCoin } from '../../art/PaintedPortrait'
 import { AnimatedNumber, fireConfetti, spring } from '../../motion'
 import { t as tNow, tServer, useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 import { buildPct, countdown } from './homeUtil'
 import { formatMinutes, listMaterials, materialName } from './plotText'
 import { rich } from './rich'
@@ -188,7 +189,7 @@ function DestinationSheet({ dest, plot, onClose }: { dest: DestinationId; plot: 
             <span className={`xs-seal ${dest}`}>{DEST_ICON[dest]}</span>
             <div>
               <h3>{t(`home.exp.dest.${dest}.name`)}</h3>
-              <small>{d.verse}</small>
+              <small>{verseRef(d.verse, locale)}</small>
             </div>
           </div>
           <p className="hp-what">{t(`home.exp.dest.${dest}.what`)}</p>

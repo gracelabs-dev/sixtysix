@@ -6,7 +6,8 @@ import { useAccountStore } from '../../account/accountStore'
 import { useGameStore } from '../../game/store'
 import { playSfx } from '../../game/sfx'
 import { fireConfetti, popIn } from '../../motion'
-import { useT } from '../../i18n'
+import { useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 import type { Placing, PlotSceneProps } from '../../world/plotProps'
 import { Sheet } from './parts'
 import { Earned, RoundBar } from './YardPlay'
@@ -42,6 +43,7 @@ export function useYardPlay(plot: PlotState, now: number) {
   const list = plot.decor ?? []
   const house = plot.levels.house
   const t = useT()
+  const locale = useLocale((s) => s.locale)
   const [room, setRoom] = useState<Room | null>(null)
   useEffect(() => {
     void import('../../world/city3d/decor').then(setRoom, () => {})
@@ -148,7 +150,7 @@ export function useYardPlay(plot: PlotState, now: number) {
             <b>
               {DECOR[chosen.kind].icon} {t(`home.fun.decor.${chosen.kind}`)}
             </b>
-            <small>{DECOR[chosen.kind].verse}</small>
+            <small>{verseRef(DECOR[chosen.kind].verse, locale)}</small>
           </span>
           <span className="yp-btns">
             <button className="hp-btn" onClick={() => setPicked(null)}>

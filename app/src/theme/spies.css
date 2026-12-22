@@ -7,9 +7,8 @@
   --ts-blue: #5b8fd6; --ts-blue-deep: #1f3f7a;
   --ts-sand: #cdb791; --ts-ink: #3b2412; --ts-dark: #1d0f06;
 }
-.ts .screen-topbar{ padding: 0.8rem 12px 0.4rem; gap: 6px; grid-template-columns: 42px 1fr minmax(42px, auto); }
-.ts .topbar-heading{ font-size: 1.15rem; min-width: 0; }
-@media (max-width: 400px){ .ts .topbar-heading{ font-size: 0.95rem; } }
+.ts .screen-topbar{ gap: 6px; grid-template-columns: 44px 1fr minmax(44px, auto); }
+.ts .topbar-heading{ font-size: clamp(1rem, 4.7vw, 1.3rem); min-width: 0; }
 .ts-body{ flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 18px; display: flex; flex-direction: column; }
 .ts-phase{ flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .ts-col{ display: flex; flex-direction: column; gap: 10px; }
@@ -20,7 +19,6 @@
 .ts-link{ background: none; border: none; color: #ffe7a3; font: 700 13px 'Cinzel', serif; text-decoration: underline; padding: 6px; cursor: pointer; }
 .ts-link:disabled{ opacity: 0.4; }
 .ts-link.dark{ color: #6b1d0e; }
-.ts .btn-play:disabled{ opacity: 0.5; }
 .ts-wide-btn{ margin: 0; font-size: 1.15rem; }
 .ts-small-btn{ margin: 0; padding: 8px 14px; font-size: 0.9rem; border-radius: 12px; flex: none; }
 .ts-role-chip{
@@ -39,8 +37,8 @@
 .ts-menu .arena-section{ display: flex; flex-direction: column; gap: 8px; }
 .ts-hero{ text-align: center; padding: 6px 4px 2px; }
 .ts-hero-icons{ display: block; font-size: 34px; letter-spacing: 6px; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.6)); }
-.ts-hero p{ margin-top: 4px; font: 700 14px/1.3 'Cinzel', serif; color: #ffe7a3; text-shadow: 0 2px 3px #000; }
-.ts-hero small{ display: block; margin-top: 4px; font: italic 600 12px Georgia, serif; color: #e9c98a; }
+.ts-hero p{ margin-top: 6px; font: 15px/1.4 Georgia, serif; text-wrap: pretty; color: #fbeecb; text-shadow: 0 2px 3px #000; }
+.ts-hero small{ display: block; margin-top: 6px; font: italic 13px/1.35 Georgia, serif; color: #e9c98a; }
 .ts-lobby{ display: flex; flex-direction: column; gap: 12px; }
 .ts-code-card{ display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .ts-code-card .arena-code{ font-size: 2.6rem; letter-spacing: 0.12em; line-height: 1; }
@@ -69,7 +67,7 @@
 .ts-tribe.ephraim .ts-tribe-head{ color: var(--ts-blue-deep); }
 .ts-member{ display: flex; align-items: center; gap: 6px; min-width: 0; }
 .ts-member-name{ flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font: 700 12px 'Cinzel', serif; }
-.ts-member-role{ font: 900 9px 'Cinzel', serif; letter-spacing: 0.08em; text-transform: uppercase; padding: 2px 5px; border-radius: 6px; background: rgb(59 36 18 / 0.85); color: #ffe7a3; }
+.ts-member-role{ font: 900 10px 'Cinzel', serif; letter-spacing: 0; text-transform: uppercase; padding: 2px 5px; border-radius: 6px; background: rgb(59 36 18 / 0.85); color: #ffe7a3; }
 .ts-member-wins{ font: 900 11px 'Cinzel', serif; }
 .ts-tribe.large .ts-member-name{ font-size: 17px; }
 .ts-tribe.large .ts-tribe-head{ font-size: 20px; }
@@ -208,7 +206,7 @@
 .ts-hist-clue b{ text-transform: uppercase; }
 .ts-hist-clue.muted{ font-style: italic; opacity: 0.7; }
 .ts-hist-picks{ display: flex; flex-wrap: wrap; gap: 3px; }
-.ts-chip{ padding: 1px 6px; border-radius: 999px; font: 700 10px 'Cinzel', serif; border: 1px solid var(--ts-dark); }
+.ts-chip{ padding: 1px 6px; border-radius: 999px; font: 700 11px 'Cinzel', serif; border: 1px solid var(--ts-dark); }
 .ts-chip.judah{ background: #f0cf6e; }
 .ts-chip.ephraim{ background: #7fa6dc; color: #fff; }
 .ts-chip.neutral{ background: #cdb791; }

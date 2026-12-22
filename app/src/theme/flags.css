@@ -13,7 +13,7 @@
   display: flex; flex-direction: column; gap: 8px; font-family: 'Cinzel', Georgia, serif; text-align: left;
 }
 .flag-close {
-  position: absolute; top: 10px; right: 10px; width: 34px; height: 34px; border-radius: 50%;
+  position: absolute; top: 10px; right: 10px; width: 44px; height: 44px; border-radius: 50%;
   background: rgb(255 255 255 / 0.5); border: 2px solid #b88a3a; color: #6b1d0e; font-size: 15px;
 }
 .flag-title { margin: 0 40px 0 0; font: 900 20px/1.15 'Cinzel Decorative', serif; color: #6b1d0e; }
@@ -41,7 +41,7 @@
 .pr-verse .flag-btn { display: block; margin: 8px auto 0; font-family: 'Cinzel', serif; font-style: normal; }
 .flag-btn.arena-flag {
   position: absolute; z-index: 40; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: rgb(29 15 6 / 0.75); border-color: #e3b754; color: #ffe7a3; padding: 6px 14px; font-size: 0.75rem;
+  background: rgb(29 15 6 / 0.75); border-color: #e3b754; color: #ffe7a3; min-height: 44px; padding: 6px 18px; font: 700 0.8rem/1 'Cinzel', serif;
 }
 .flag-btn.arena-flag.flagged { background: var(--answer-red); border-color: var(--answer-red); color: #fff; }
 

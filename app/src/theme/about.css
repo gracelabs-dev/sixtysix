@@ -19,15 +19,16 @@
 .about-made{ text-align: center; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; padding: 0.9rem; border-radius: 12px; background: rgb(29 15 6 / 0.6); border: 1.5px solid #b88a3a; }
 .about-made p{ margin: 0; font: italic 0.95rem/1.35 Georgia, serif; color: #f3e2bb; }
 .about-visit{ display: inline-block; padding: 0.55rem 1.1rem; border-radius: 10px; text-decoration: none; font-size: 0.85rem; }
+.about-made .about-visit{ margin: 0; min-height: 44px; display: inline-grid; place-items: center; }
 .about-rows{ list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
 .about-rows li{ font: 0.92rem/1.35 Georgia, serif; color: #f3e2bb; }
-.about-rows a, .about-rows summary{ display: block; padding: 0.55rem 0.2rem; color: #ffe7a3; text-decoration: none; cursor: pointer; border-bottom: 1px solid rgb(227 183 84 / 0.25); }
+.about-rows a, .about-rows summary{ display: block; padding: 0.75rem 0.2rem; color: #ffe7a3; text-decoration: none; cursor: pointer; border-bottom: 1px solid rgb(227 183 84 / 0.25); }
 .about-rows summary::marker{ content: ''; }
 .about-rows summary::-webkit-details-marker{ display: none; }
 .about-rows .profile-credit{ margin: 0.4rem 0.2rem 0.2rem; font-size: 0.82rem; color: #e9c98a; }
 .about-flag{ padding: 0.55rem 0.2rem; color: #c9b58a !important; font-style: italic; }
 .about-legal{ display: flex; justify-content: center; gap: 1.2rem; flex-wrap: wrap; padding: 0.2rem 0 0.6rem; }
-.about-legal a{ color: #ffe7a3; font-size: 0.85rem; }
+.about-legal a{ padding: 0.8rem 0.4rem; color: #ffe7a3; font-size: 0.85rem; }
 .about-tile.on{ background: rgb(227 183 84 / 0.22); }
 .about-guide{ flex: none; overflow: hidden; margin-top: -2px; }
 .about-guide-inner{ padding: 1rem; border-radius: 14px; border: 2px solid #e3b754; background: rgb(29 15 6 / 0.85); display: flex; flex-direction: column; gap: 0.6rem; }

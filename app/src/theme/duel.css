@@ -16,7 +16,7 @@
 .dl-stake:disabled{ opacity: 0.4; }
 
 /* The Duels screen */
-.dl .screen-topbar{ padding-top: 12px; padding-bottom: 6px; }
+.dl .tab-banner{ min-height: 48px; text-align: center; font-size: 15px; }
 .dl-section{ margin-bottom: 6px; }
 .dl-error{ margin: 6px 2px; padding: 8px 10px; border-radius: 10px; background: rgb(120 20 12 / 0.7); border: 2px solid #e0453a; font: 700 12px/1.35 'Cinzel', serif; color: #ffe7a3; }
 .dl-row{

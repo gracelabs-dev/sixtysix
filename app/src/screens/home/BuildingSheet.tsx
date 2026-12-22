@@ -22,6 +22,7 @@ import { usePlotStore } from '../../plot/plotStore'
 import { PaintedCoin } from '../../art/PaintedPortrait'
 import { fireConfetti } from '../../motion'
 import { t as tNow, tServer, useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 import { artFor, buildPct, COURTYARD_ART, countdown } from './homeUtil'
 import { BakePanel, BreadButton, CropPanel, FeedPanel, PayButton } from './FarmPanels'
 import { buildingName, buildingWhat, formatMinutes, levelName, listMaterials, materialAmount, materialName, requirementLabels } from './plotText'
@@ -80,7 +81,7 @@ function Building({ b, plot }: { b: BuildingId; plot: PlotState }) {
         </div>
       </div>
       <p className="hp-what">
-        {buildingWhat(b)} <em>{def.verse}</em>
+        {buildingWhat(b)} <em>{verseRef(def.verse, locale)}</em>
       </p>
 
       {make && (

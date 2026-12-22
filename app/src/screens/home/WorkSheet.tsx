@@ -3,6 +3,7 @@ import { usePlotStore } from '../../plot/plotStore'
 import { useAccountStore } from '../../account/accountStore'
 import { useGameStore } from '../../game/store'
 import { t as tNow, tServer, useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 import { countdown } from './homeUtil'
 import { Sheet } from './parts'
 import { listMaterials } from './plotText'
@@ -82,7 +83,7 @@ export function WorkSheet({ plot, now }: { plot: PlotState; now: number }) {
                 <span className="work-name">
                   <strong>{t(`home.work.jobs.${id}.name`)}</strong>
                   <small>
-                    {t(`home.work.jobs.${id}.what`)} · {listMaterials(JOBS[id].bonus)} · <em>{JOBS[id].verse}</em>
+                    {t(`home.work.jobs.${id}.what`)} · {listMaterials(JOBS[id].bonus)} · <em>{verseRef(JOBS[id].verse, locale)}</em>
                   </small>
                 </span>
                 {mine ? (

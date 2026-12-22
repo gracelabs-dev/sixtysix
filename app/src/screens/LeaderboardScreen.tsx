@@ -78,7 +78,7 @@ function XpBoard({ kinds, banner }: BoardProps) {
         <p>{period === 'week' ? t('leaderboard.subWeek') : t('leaderboard.subAll')}</p>
       </div>
       {kinds}
-      <div className="seg-row lb-switch">
+      <div className="seg-row lb-switch period">
         <button className={`seg-btn ${period === 'week' ? 'selected' : ''}`} onClick={() => setPeriod('week')}>
           {t('leaderboard.week')}
         </button>
@@ -90,7 +90,8 @@ function XpBoard({ kinds, banner }: BoardProps) {
 
       <div className="lbx-list">
         {failed && !shown && <p className="tab-note">{t('leaderboard.offline')}</p>}
-        {shown && shown.top.length === 0 && <p className="tab-note">{period === 'week' ? t('leaderboard.emptyWeek') : t('leaderboard.emptyAll')}</p>}
+        {!shown && !failed && <GhostRows />}
+        {shown && shown.top.length === 0 && <Empty text={period === 'week' ? t('leaderboard.emptyWeek') : t('leaderboard.emptyAll')} />}
         {shown?.top.map((p, i) => (
           <motion.button
             key={p.username}
@@ -122,6 +123,34 @@ function XpBoard({ kinds, banner }: BoardProps) {
         )}
       </div>
     </>
+  )
+}
+
+/** While a board loads: empty rows, so the page doesn't jump when it arrives. */
+function GhostRows() {
+  return (
+    <>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className="lbx-ghost" aria-hidden />
+      ))}
+    </>
+  )
+}
+
+/** Nobody on the board yet: say so, and offer the way to play. */
+function Empty({ text }: { text: string }) {
+  const t = useT()
+  const goTo = useGameStore((s) => s.goTo)
+  return (
+    <div className="lbx-empty">
+      <span className="lbx-empty-icon" aria-hidden>
+        🏆
+      </span>
+      <p className="tab-note">{text}</p>
+      <button className="btn-play" onClick={() => goTo('menu')}>
+        {t('menu.play')}
+      </button>
+    </div>
   )
 }
 
@@ -159,7 +188,7 @@ function ExodusBoardView({ kinds, banner }: BoardProps) {
         <p>{t(sub)}</p>
       </div>
       {kinds}
-      <div className="seg-row lb-switch">
+      <div className="seg-row lb-switch period">
         {EXODUS_BOARDS.map((b) => (
           <button key={b} className={`seg-btn ${board === b ? 'selected' : ''}`} onClick={() => setBoard(b)}>
             {t(b === 'week' ? 'leaderboard.week' : b === 'all' ? 'leaderboard.all' : 'leaderboard.daily')}
@@ -170,7 +199,8 @@ function ExodusBoardView({ kinds, banner }: BoardProps) {
 
       <div className="lbx-list">
         {failed && !shown && <p className="tab-note">{t('leaderboard.offline')}</p>}
-        {shown && shown.top.length === 0 && <p className="tab-note">{t('leaderboard.exodusEmpty')}</p>}
+        {!shown && !failed && <GhostRows />}
+        {shown && shown.top.length === 0 && <Empty text={t('leaderboard.exodusEmpty')} />}
         {shown?.top.map((p, i) => (
           <motion.button
             key={p.username}

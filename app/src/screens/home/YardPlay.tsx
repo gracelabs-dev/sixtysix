@@ -5,7 +5,8 @@ import { useGameStore } from '../../game/store'
 import { playSfx } from '../../game/sfx'
 import { PaintedCoin } from '../../art/PaintedPortrait'
 import { AnimatedNumber, popIn, spring } from '../../motion'
-import { tServer, useT } from '../../i18n'
+import { tServer, useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 
 /** The pieces of play in the yard (useYardPlay.tsx): the round's intro and clock, the decorations for sale, coins just earned. */
 
@@ -60,6 +61,7 @@ export function RoundIntro({ onStart, busy }: { onStart: () => void; busy: boole
 /** The decorations for sale. */
 export function DecorShop({ plot, onChoose }: { plot: PlotState; onChoose: (k: DecorId) => void }) {
   const t = useT()
+  const locale = useLocale((s) => s.locale)
   const coins = useGameStore((s) => s.player.coins)
   const n = plot.decor?.length ?? 0
   return (
@@ -76,7 +78,7 @@ export function DecorShop({ plot, onChoose }: { plot: PlotState; onChoose: (k: D
               <button className={locked ? 'locked' : short ? 'short' : ''} disabled={locked || short || n >= DECOR_MAX} onClick={() => onChoose(k)}>
                 <span className="yp-icon">{d.icon}</span>
                 <strong>{t(`home.fun.decor.${k}`)}</strong>
-                <em>{d.verse}</em>
+                <em>{verseRef(d.verse, locale)}</em>
                 <span className="yp-price">
                   {locked ? (
                     <>🔒 {t('home.fun.needsHouse', { n: d.house })}</>

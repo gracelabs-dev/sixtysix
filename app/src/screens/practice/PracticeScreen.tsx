@@ -22,7 +22,7 @@ export function PracticeScreen() {
   const used = useGiftStore((s) => s.used)
 
   if (finished) return <PracticeSummary onDone={() => goTo('practiceSetup')} />
-  if (!question) return null
+  if (!question) return <div className="screen screen-loading" />
   const answered = picked !== null
   const correct = picked === question.correctIndex
 

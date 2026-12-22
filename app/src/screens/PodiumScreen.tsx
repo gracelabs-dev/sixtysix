@@ -30,7 +30,7 @@ export function PodiumScreen() {
         coins={raceCoins}
         actions={
           <>
-            <button onClick={findMatch}>{t('quiz.podium.again')}</button>
+            <button className="cr-again" onClick={findMatch}>{t('quiz.podium.again')}</button>
             <button onClick={() => goTo('menu')}>{t('quiz.podium.home')}</button>
             {played.length > 0 && <button onClick={() => setReviewing(true)}>{t('quiz.podium.review')}</button>}
           </>

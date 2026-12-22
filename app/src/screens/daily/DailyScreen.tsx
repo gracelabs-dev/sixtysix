@@ -34,7 +34,7 @@ export function DailyScreen() {
   const [shown, setShown] = useState<number | null>(null)
   const done = saved.picks.length >= DAILY_COUNT && shown === null
 
-  if (!questions.length) return null
+  if (!questions.length) return <div className="screen screen-loading" />
   if (done) return <DailyResult onHome={() => goTo('menu')} coins={coins} />
 
   const index = shown ?? saved.picks.length

@@ -494,7 +494,7 @@ export default {
     caravan: 'Karaván',
     tithe: 'Tized',
     weeds: 'Gaz',
-    collect: 'Begyűjtés',
+    collect: 'Begyűjt',
     harvest: 'Aratás',
     scroll: '−{n} perc',
     work: 'Munka',

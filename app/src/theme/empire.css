@@ -35,7 +35,7 @@
   line-height: 1.05;
   text-shadow: 0 2px 2px #000;
 }
-.empire-plate span{ display: block; font-size: 10px; letter-spacing: 0.3em; text-transform: uppercase; }
+.empire-plate span{ display: block; font-size: 11px; letter-spacing: 0.2em; text-transform: uppercase; }
 .empire-plate strong{ font-family: 'Cinzel Decorative', serif; font-size: 18px; }
 .empire-purse{
   display: flex;
@@ -306,7 +306,7 @@
   background: var(--c);
   border: 2px solid #1d0f06;
   color: #fff;
-  font: 700 clamp(10px, 2.4cqw, 15px)/1.3 'Cinzel', serif;
+  font: 700 clamp(11px, 2.4cqw, 15px)/1.3 'Cinzel', serif;
   text-shadow: 0 1px 1px #000;
   white-space: nowrap;
 }
@@ -320,7 +320,7 @@
   border-radius: 6px;
   background: linear-gradient(#fff1b8, #e3b754);
   border: 2px solid #1d0f06;
-  font: 900 10px/1.2 'Cinzel', serif;
+  font: 900 11px/1.2 'Cinzel', serif;
   color: #2b1408;
   white-space: nowrap;
 }
@@ -344,7 +344,7 @@
   line-height: 1.1;
   white-space: nowrap;
 }
-.tr-title small{ display: block; font-family: 'Cinzel', serif; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; color: #6b4120; }
+.tr-title small{ display: block; font-family: 'Cinzel', serif; font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #6b4120; }
 .tr.wide .tr-title{ font-size: 30px; }
 
 .tr-you-card{
@@ -389,7 +389,7 @@
   background: linear-gradient(90deg, color-mix(in srgb, var(--c) 45%, transparent), transparent 70%);
   border-left: 4px solid var(--c);
   color: #ffe7a3;
-  font: 700 clamp(10px, 1.15vw, 17px)/1 'Cinzel', serif;
+  font: 700 clamp(11px, 1.15vw, 17px)/1 'Cinzel', serif;
   gap: 5%;
 }
 .tr-board-rank{ width: 1.2em; text-align: right; color: #fff; }
@@ -622,19 +622,20 @@
   background: #b3262b; border: 2px solid #ffe08a; color: #fff; font: 900 11px/1.2 'Cinzel', serif; letter-spacing: 0.1em; text-transform: uppercase;
 }
 /* Connectivity tags: green dot = needs internet, stone = works without it. */
-.hm-badge.b-tag { background: rgb(29 15 6 / 0.78); border-color: #e3b754; color: #ffe7a3; font-size: 10px; letter-spacing: 0.05em; }
+.hm-badge.b-tag { background: rgb(29 15 6 / 0.78); border-color: #e3b754; color: #ffe7a3; font-size: 11px; letter-spacing: 0.02em; }
 .hm-card.hero { aspect-ratio: 16 / 9.6; }
 .hm-card:disabled { opacity: 0.75; }
+.hm-badge.b-done { background: #2f6b2a; }
 .hm-badge.b-offline { background: #4a4038; border-color: #c9b58a; }
 .hm-card-plate {
-  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 26px 12px 10px;
-  background: linear-gradient(transparent, rgb(20 8 4 / 0.85) 45%);
+  position: absolute; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 10px; padding: 34px 12px 12px;
+  background: linear-gradient(transparent, rgb(20 8 4 / 0.8) 40%, rgb(20 8 4 / 0.94));
 }
 .hm-card-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .hm-card-title { font: 900 21px/1.1 'Cinzel', serif; color: #ffe7a3; text-shadow: 0 2px 3px #000; }
-.hm-card-desc { font: 600 13px/1.3 Georgia, serif; font-style: italic; color: #f3e2bb; }
+.hm-card-desc { margin-top: 3px; font: 14px/1.3 Georgia, serif; color: #f8ebcb; }
 .hm-play {
-  padding: 8px 18px; border-radius: 10px; background: linear-gradient(#ffe08a, #c98a12); border: 2px solid #1d0f06;
+  padding: 11px 18px; border-radius: 10px; background: linear-gradient(#ffe89f, #e9b23a 55%, #c98a12); border: 2px solid #1d0f06;
   box-shadow: 0 3px 0 #1d0f06; font: 900 14px/1 'Cinzel', serif; color: #2b1408; text-transform: uppercase;
 }
 
@@ -642,10 +643,10 @@
 .pr-setup, .pr-play { position: relative; overflow-y: auto; color: #3b2412; font-family: 'Cinzel', Georgia, serif; }
 .pr-bg { position: fixed; inset: 0; z-index: 0; background: linear-gradient(rgb(20 8 4 / 0.25), rgb(20 8 4 / 0.75)), url('/art/banner-practice.webp') center / cover; }
 .pr-setup > *:not(.pr-bg), .pr-play > *:not(.pr-bg) { position: relative; z-index: 1; }
-.pr-top { display: flex; align-items: center; gap: 10px; padding: 14px 14px 0; color: #ffe7a3; }
-.pr-top h2 { flex: 1; text-align: center; font: 900 24px/1 'Cinzel Decorative', serif; text-shadow: 0 2px 4px #000; }
-.pr-top-spacer { width: 40px; }
-.pr-back { width: 40px; height: 40px; border-radius: 50%; background: rgb(29 15 6 / 0.75); border: 2px solid #e3b754; color: #ffe7a3; font-size: 18px; }
+.pr-top { display: flex; align-items: center; gap: 10px; padding: 12px 14px 0; color: #ffe7a3; }
+.pr-top h2 { flex: 1; text-align: center; font: 700 clamp(1rem, 5.2vw, 1.4rem)/1.15 'Cinzel Decorative', serif; text-shadow: 0 2px 4px #000; }
+.pr-top-spacer { width: 44px; }
+.pr-back { width: 44px; height: 44px; flex-shrink: 0; padding: 0; display: grid; place-items: center; border-radius: 50%; background: rgb(29 15 6 / 0.75); border: 2px solid #e3b754; color: #ffe7a3; font-size: 18px; }
 .pr-sheet, .pr-summary {
   margin: 18px 14px; padding: 18px 16px; border-radius: 12px; background-color: #f3e2bb; background-size: 300px 300px;
   border: 3px solid #b88a3a; box-shadow: 0 0 0 2px #1d0f06, inset 0 0 24px rgb(120 70 20 / 0.35), 0 12px 24px rgb(0 0 0 / 0.5);
@@ -656,16 +657,15 @@
 .pr-chips { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pr-chips.levels { grid-template-columns: repeat(2, 1fr); }
 .pr-chips.levels > :first-child { grid-column: 1 / -1; }
-.pr-chip { padding: 10px 4px; border-radius: 8px; background: rgb(255 255 255 / 0.4); border: 2px solid #c9a24a; font: 700 13px/1.1 'Cinzel', serif; color: #3b2412; }
+.pr-chip { min-height: 44px; padding: 10px 4px; border-radius: 8px; background: rgb(255 255 255 / 0.4); border: 2px solid #c9a24a; font: 700 13px/1.1 'Cinzel', serif; color: #3b2412; }
 .pr-chip.wide { grid-column: span 3; }
 .pr-chip.on { background: linear-gradient(#ffe08a, #d39b22); border-color: #1d0f06; box-shadow: 0 2px 0 #1d0f06; }
 .pr-go, .pr-next {
   margin-top: 10px; padding: 14px; border-radius: 12px; background: linear-gradient(#ffe08a, #c98a12); border: 2px solid #1d0f06;
   box-shadow: 0 4px 0 #1d0f06; font: 900 17px/1 'Cinzel', serif; color: #2b1408; text-transform: uppercase;
 }
-.pr-go:disabled { opacity: 0.6; }
-.pr-review { padding: 11px; border-radius: 12px; background: rgb(29 15 6 / 0.08); border: 2px solid #b88a3a; font: 700 14px/1 'Cinzel', serif; color: #6b1d0e; }
-.pr-race { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px; border-radius: 12px; background: rgb(29 15 6 / 0.82); border: 2px solid #c9a24a; color: #ffe7a3; }
+.pr-review { min-height: 48px; padding: 11px; border-radius: 12px; background: rgb(29 15 6 / 0.08); border: 2px solid #b88a3a; font: 700 14px/1 'Cinzel', serif; color: #6b1d0e; }
+.pr-race { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 12px; border-radius: 12px; background: linear-gradient(#43240f, #2a160a); border: 2px solid #c9a24a; color: #ffe7a3; }
 .pr-race strong { font: 900 16px/1.1 'Cinzel', serif; }
 .pr-race small { font: italic 600 12px/1.3 Georgia, serif; color: #f3e2bb; }
 
@@ -716,7 +716,7 @@
 /* ══ Daily Scroll ═════════════════════════════════════════════════════ */
 .daily-bg { background: linear-gradient(rgb(20 8 4 / 0.2), rgb(20 8 4 / 0.75)), url('/art/banner-daily.webp') center / cover; }
 .daily-pips { flex: 1; display: flex; justify-content: center; gap: 8px; }
-.daily-pip { width: 18px; height: 18px; border-radius: 4px; border: 2px solid #e3b754; background: rgb(29 15 6 / 0.6); }
+.daily-pip { width: 20px; height: 20px; border-radius: 5px; border: 2px solid #e3b754; background: rgb(29 15 6 / 0.6); }
 .daily-pip.now { box-shadow: 0 0 10px #ffd34d; background: #f3e2bb; }
 .daily-pip.ok { background: #3ba23b; }
 .daily-pip.bad { background: #c8232b; }
@@ -738,7 +738,7 @@
   background: linear-gradient(rgb(20 8 4 / 0.55), rgb(20 8 4 / 0.85)), url('/art/bg-throne-room.webp') center / cover fixed;
 }
 .emp .screen-heading,
-.emp .topbar-heading { color: #ffe7a3; font-family: 'Cinzel Decorative', serif; text-shadow: 0 2px 4px #000; }
+.emp .topbar-heading { font-size: clamp(1rem, 5.2vw, 1.4rem); line-height: 1.15; text-wrap: balance; color: #ffe7a3; font-family: 'Cinzel Decorative', serif; text-shadow: 0 2px 4px #000; }
 .emp .icon-btn { background: rgb(29 15 6 / 0.75); border-color: #e3b754; color: #ffe7a3; }
 .emp .profile-label { color: #e9c98a; letter-spacing: 0.16em; text-transform: uppercase; font-size: 0.72rem; font-weight: 900; }
 .emp .profile-section,
@@ -757,23 +757,31 @@
 .emp .arena-section .profile-label,
 .emp .host-code-label,
 .emp .host-players-heading { color: #6b1d0e; }
-.emp .arena-hint { color: #6b4120; font-style: italic; font-family: Georgia, serif; }
+.emp .arena-hint { opacity: 1; font-size: 0.82rem; color: #6b4120; font-style: italic; font-family: Georgia, serif; }
 .emp .arena-divider { color: #e9c98a; }
 .emp .profile-name-input { background: rgb(255 255 255 / 0.55); border: 2px solid #c9a24a; color: #3b2412; font-family: 'Cinzel', serif; font-weight: 700; }
 .emp .seg-btn,
 .emp .avatar-option { background: rgb(255 255 255 / 0.4); border: 2px solid #c9a24a; color: #3b2412; font-family: 'Cinzel', serif; }
 .emp .seg-btn.selected,
 .emp .avatar-option.selected { background: linear-gradient(#ffe08a, #d39b22); border-color: #1d0f06; box-shadow: 0 2px 0 #1d0f06; }
-.emp .btn-play,
+/* The main action everywhere: a gold seal. Not scoped to .emp: dialogs and the error screen sit outside it. */
+.btn-play {
+  background: linear-gradient(#ffe89f, #e9b23a 55%, #c98a12); color: #2b1408; border: 2px solid #1d0f06;
+  box-shadow: 0 4px 0 #1d0f06, inset 0 2px 0 rgb(255 255 255 / 0.4); font-family: 'Cinzel', serif; font-weight: 900; letter-spacing: 0.02em;
+}
+.btn-play.btn-danger { background: linear-gradient(#b3322a, #7a1414); color: #fff; }
+.btn-play:active:not(:disabled) { transform: translateY(3px); border-bottom-width: 2px; box-shadow: 0 1px 0 #1d0f06, inset 0 2px 0 rgb(255 255 255 / 0.25); }
+/* Not available yet: dull bronze, but the label stays readable (it often says what is missing). */
+.app .btn-play.btn-play:disabled, .pr-go:disabled { background: linear-gradient(#cdb88e, #b59d70); color: #544026; border-color: #6b5434; box-shadow: 0 2px 0 #6b5434; opacity: 1; }
 /* Long words (hu "CSATLAKOZOM") must fit a 360 px phone. */
-.emp .join-btn { font-size: clamp(1.1rem, 5.6vw, 1.5rem); }
-.emp .join-btn { background: linear-gradient(#ffe08a, #c98a12); color: #2b1408; border: 2px solid #1d0f06; box-shadow: 0 4px 0 #1d0f06; font-family: 'Cinzel', serif; font-weight: 900; }
-.emp .btn-secondary { background: rgb(29 15 6 / 0.8); color: #ffe7a3; border: 2px solid #e3b754; font-family: 'Cinzel', serif; font-weight: 700; }
-.emp .chip { background: rgb(29 15 6 / 0.8); border-color: #e3b754; color: #ffe7a3; }
+.emp .join-btn, .emp .host-btn { font-size: clamp(1.1rem, 5.6vw, 1.5rem); }
+.arena-section > .btn-play { margin: 0; }
+.emp .btn-secondary { background: linear-gradient(#43240f, #2a160a); color: #ffe7a3; border: 2px solid #e3b754; font-family: 'Cinzel', serif; font-weight: 700; }
+.emp .chip { background: #2a160a; border-color: #e3b754; color: #ffe7a3; }
 .emp .stat-card { background: rgb(29 15 6 / 0.72); border: 2px solid #b88a3a; color: #ffe7a3; }
 .emp .stat-value { color: #ffe08a; }
-.emp .stat-label { color: #e9c98a; }
-.emp .setting-row { background: transparent; color: #3b2412; font-family: 'Cinzel', serif; font-weight: 700; }
+.emp .stat-label { color: #e9c98a; font-size: 0.72rem; opacity: 1; }
+.emp .setting-row { min-height: 48px; background: rgb(255 255 255 / 0.4); border: 2px solid #c9a24a; border-radius: 10px; text-align: left; gap: 10px; color: #3b2412; font-family: 'Cinzel', serif; font-weight: 700; }
 .emp .arena-code { color: #6b1d0e; font-family: 'Cinzel Decorative', serif; }
 .emp .host-join-url { color: #6b4120; }
 .emp .player-chip { background: #f3e2bb; border-color: #b88a3a; color: #3b2412; font-family: 'Cinzel', serif; font-weight: 700; }
@@ -917,7 +925,7 @@
 .wl.wide .wl-builder-portrait{ width: 38px; height: 38px; }
 .emp .player-mode-desc{ color: #e9d6a8; max-width: 300px; text-align: center; }
 @media (max-width: 480px){
-  .mode-badge{ font-size: 10px; padding: 3px 8px; }
+  .mode-badge{ font-size: 11px; padding: 3px 8px; }
   .empire-top{ padding-left: 6px; padding-right: 80px; gap: 5px; }
   /* Room for a longer Leave ("Verlassen", "Kilépés") at the top right. */
   .empire-plate{ padding: 4px 8px; }
@@ -933,20 +941,19 @@
 /* ---------- Account (screens/AccountPanel.tsx) ---------- */
 .account-why{ margin: 0 0 8px; font: 600 13px/1.4 Georgia, serif; color: #f3e2bb; }
 .account-in{ display: flex; align-items: center; justify-content: space-between; gap: 10px; color: #ffe7a3; font: 700 14px/1.3 'Cinzel', serif; margin-bottom: 8px; }
-.account-out{ margin: 0; width: auto; padding: 8px 14px; }
+.account-out{ flex-shrink: 0; margin: 0; width: auto; min-height: 44px; padding: 8px 14px; }
 .account-unlocks{ list-style: none; margin: 0 0 10px; padding: 0; display: grid; gap: 6px; }
 .account-unlocks li{
   display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 10px;
-  background: rgb(29 15 6 / 0.55); border: 1px solid rgb(201 162 74 / 0.5); color: #e9d6a8; opacity: 0.8;
+  background: linear-gradient(#43240f, #2a160a); border: 1px solid #c9a24a; color: #f3e2bb;
 }
-.account-unlocks li.open{ opacity: 1; border-color: #c9a24a; }
 .account-unlocks strong{ display: block; font: 800 13px/1.2 'Cinzel', serif; color: #ffe7a3; }
-.account-unlocks small{ font: 600 12px/1.3 Georgia, serif; }
+.account-unlocks small{ display: block; margin-top: 2px; font: 13px/1.35 Georgia, serif; }
 .account-unlock-icon{ font-size: 20px; width: 26px; text-align: center; }
 .account-form{ display: grid; gap: 8px; }
 .account-form .seg-row .seg-btn{ flex: 1; }
 .account-submit{ margin: 2px 0 0; }
-.account-privacy{ display: block; margin-top: 10px; text-align: center; font: 600 13px Georgia, serif; color: #6b4120; }
+.account-privacy{ display: block; padding: 14px 0 8px; text-align: center; font: 600 13px Georgia, serif; color: #6b4120; }
 .account-why, .account-in{ color: #4a2a14; }
 .account-in strong{ color: #6b1d0e; }
 .host-config-chips .chip-mode{ flex-basis: 100%; }
@@ -975,7 +982,7 @@
 .pw-field{ position: relative; }
 .pw-field .profile-name-input{ width: 100%; padding-right: 52px; box-sizing: border-box; }
 .pw-eye{
-  position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 40px; height: 36px; border-radius: 8px;
+  position: absolute; right: 6px; top: 50%; translate: 0 -50%; width: 44px; height: 44px; border-radius: 8px;
   display: grid; place-items: center; background: none; border: 0; color: #6b4120; cursor: pointer;
 }
 .pw-eye svg{ width: 22px; height: 22px; }
@@ -986,7 +993,7 @@
 .emp .profile-name-input[aria-invalid='true']{ border-color: #b3262b; }
 .account-manage{ width: 100%; text-align: left; margin-top: 8px; padding: 0.6rem 0.9rem; }
 .account-settings-section{ margin-bottom: 12px; }
-.emp .account-settings-heading{ font-size: 1.15rem; overflow-wrap: anywhere; }
+.emp .account-settings-heading{ font-size: clamp(0.95rem, 4.5vw, 1.3rem); overflow-wrap: anywhere; }
 .account-settings-section h3{ margin: 0 0 6px; }
 .account-settings-section .profile-name-input{ font-family: system-ui, -apple-system, 'Segoe UI', sans-serif; text-transform: none; letter-spacing: 0; }
 /* Long hints ("New password (at least 8 characters)") must fit beside the eye button. */
@@ -996,7 +1003,7 @@
 .account-logins small{ font: italic 12px/1.2 Georgia, serif; color: #6b4120; text-align: right; }
 .account-small{ width: auto; margin: 0; padding: 7px 12px; font-size: 13px; }
 .account-wide{ width: 100%; margin: 0; }
-.emp .account-danger{ background: #7a1414; border-color: #1d0f06; color: #fff; }
+.emp .account-danger.account-danger{ background: #7a1414; border-color: #1d0f06; color: #fff; }
 .account-confirm{ display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; font: 700 13px/1.3 Georgia, serif; color: #3b2412; }
 .account-confirm span{ flex: 1 1 100%; }
 .account-link{ display: grid; justify-items: center; gap: 6px; margin-bottom: 8px; }
@@ -1022,7 +1029,7 @@
 .tb-me{ display: flex; align-items: center; gap: 8px; background: none; padding: 0; color: inherit; min-width: 0; }
 .tb-name{ display: flex; flex-direction: column; align-items: flex-end; line-height: 1.15; min-width: 0; text-shadow: 0 2px 3px #000; }
 .tb-name span{ font-weight: 900; font-size: 15px; max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-name small{ font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: #e9c98a; }
+.tb-name small{ font-size: 11px; letter-spacing: 0.06em; white-space: nowrap; text-transform: uppercase; color: #e9c98a; }
 .tb-portrait-wrap{ position: relative; width: 46px; height: 46px; flex-shrink: 0; }
 .tb-portrait{ width: 100%; height: 100%; }
 .tb-level{
@@ -1033,7 +1040,7 @@
 .tabbar{
   position: absolute; z-index: 20; left: 0; right: 0; bottom: calc(12px + env(safe-area-inset-bottom)); margin: 0 auto; width: max-content; max-width: calc(100% - 24px);
   display: flex; gap: 4px; padding: 6px; border-radius: 999px;
-  background: linear-gradient(rgb(70 36 16 / 0.5), rgb(30 13 6 / 0.62));
+  background: linear-gradient(rgb(70 36 16 / 0.86), rgb(30 13 6 / 0.92));
   -webkit-backdrop-filter: blur(20px) saturate(1.8); backdrop-filter: blur(20px) saturate(1.8);
   border: 1px solid rgb(255 224 150 / 0.3);
   box-shadow: inset 0 1px 0 rgb(255 240 200 / 0.4), inset 0 -1px 0 rgb(0 0 0 / 0.35), 0 10px 28px rgb(0 0 0 / 0.5), 0 2px 6px rgb(0 0 0 / 0.35);
@@ -1060,7 +1067,7 @@
 .tab-title{ text-align: center; padding: 16px 0 10px; }
 .tab-title h2{ font: 900 28px/1.1 'Cinzel Decorative', serif; color: #ffe08a; text-shadow: 0 3px 6px #000; }
 .tab-title p{ margin-top: 4px; font-size: 11px; letter-spacing: 0.22em; text-transform: uppercase; color: #e9c98a; }
-.tab-note{ margin: 12px 4px; text-align: center; font: italic 600 13px/1.4 Georgia, serif; color: #e9d6a8; }
+.tab-note{ margin: 12px 4px; text-align: center; font: italic 14px/1.45 Georgia, serif; color: #e9d6a8; }
 .tab-banner{
   width: 100%; margin: 6px 0 10px; padding: 12px 14px; border-radius: 12px; text-align: left;
   background: linear-gradient(#ffe08a, #c98a12); border: 2px solid #1d0f06; box-shadow: 0 4px 0 #1d0f06;
@@ -1105,15 +1112,26 @@
 .be-join-row{ display: flex; gap: 8px; }
 .be-join-row .code-input{ letter-spacing: 0.25em; }
 .be-join-btn{ margin: 0; flex: none; padding: 0 16px; font-size: 1rem; }
-.be-link{ align-self: center; min-height: 44px; background: none; border: none; color: #8e3b1e; font: 700 12px 'Cinzel', serif; text-decoration: underline; padding: 4px 8px; cursor: pointer; }
-.be-link:disabled{ opacity: 0.4; }
+.be-link{ align-self: center; min-height: 44px; background: none; border: none; color: #8e3b1e; font: 700 13px 'Cinzel', serif; text-decoration: underline; padding: 4px 8px; cursor: pointer; }
+.be-link:disabled{ opacity: 0.6; }
 /* Board games: Play again (game over). */
 .be-again{ display: flex; flex-direction: column; gap: 8px; width: 100%; }
 .be-again .btn-play{ margin: 0; width: 100%; }
 .be-again-note{ margin: 0; text-align: center; font: italic 600 12px/1.35 Georgia, serif; color: #e9c98a; text-shadow: 0 1px 2px #000; }
 
-.lb-switch{ margin-bottom: 8px; }
-.lb-switch .seg-btn{ flex: 1; min-height: 44px; }
+/* One control per question: a framed switch (which board), then quiet tabs under it (which period). */
+.lb-switch{ gap: 4px; margin-bottom: 8px; padding: 4px; border-radius: 14px; background: rgb(29 15 6 / 0.82); border: 2px solid #b88a3a; }
+.tab-screen.emp .lb-switch .seg-btn{ flex: 1; min-height: 44px; border-radius: 10px; }
+.tab-screen.emp .lb-switch .seg-btn:not(.selected){ background: none; border-color: transparent; }
+.lb-switch.period{ padding: 0; background: none; border: 0; border-bottom: 1px solid rgb(201 162 74 / 0.45); border-radius: 0; margin-bottom: 12px; }
+.tab-screen.emp .lb-switch.period .seg-btn{ background: none; border: 0; border-radius: 0; box-shadow: none; }
+.tab-screen.emp .lb-switch.period .seg-btn.selected{ color: #ffe08a; box-shadow: inset 0 -3px 0 #e3b754; }
+.lbx-empty{ display: flex; flex-direction: column; align-items: center; gap: 12px; margin-top: 6px; padding: 26px 18px 22px; border-radius: 14px; background: rgb(29 15 6 / 0.82); border: 2px solid rgb(201 162 74 / 0.6); }
+.lbx-empty-icon{ font-size: 46px; line-height: 1; filter: drop-shadow(0 4px 8px rgb(0 0 0 / 0.6)); }
+.lbx-empty .tab-note{ margin: 0; font-size: 15px; }
+.lbx-empty .btn-play{ margin: 0; padding: 0.7rem 2rem; min-height: 48px; font-size: 1.05rem; text-transform: uppercase; }
+.lbx-ghost{ height: 60px; border-radius: 12px; background: rgb(29 15 6 / 0.6); border: 2px solid rgb(201 162 74 / 0.25); animation: lbx-wait 1.2s ease-in-out infinite alternate; }
+@keyframes lbx-wait{ to{ opacity: 0.45; } }
 .tab-screen.emp .seg-btn:not(.selected){ background: rgb(29 15 6 / 0.72); border-color: rgb(201 162 74 / 0.6); color: #ecd39b; }
 .lbx-list{ display: grid; gap: 8px; }
 .lbx-row{
@@ -1168,7 +1186,7 @@
 .pl-stats{ display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
 .pl-stat{ display: flex; flex-direction: column; align-items: center; padding: 10px 4px; border-radius: 10px; background: rgb(29 15 6 / 0.82); border: 1px solid rgb(201 162 74 / 0.6); }
 .pl-stat strong{ font: 900 18px/1.1 'Cinzel', serif; color: #ffd36b; }
-.pl-stat small{ margin-top: 2px; font: 700 10px/1.2 'Cinzel', serif; letter-spacing: 0.08em; text-transform: uppercase; color: #e9c98a; }
+.pl-stat small{ margin-top: 3px; font: 700 11px/1.2 'Cinzel', serif; letter-spacing: 0.03em; text-align: center; text-transform: uppercase; color: #e9c98a; }
 
 /* ---------- Who has answered (QuestionView AnsweredStrip) ---------- */
 .eh-who{
@@ -1192,7 +1210,7 @@
 .eh-who.wide .eh-who-tick{ width: 17px; height: 17px; font-size: 10px; }
 .eh-who.wide .eh-who-count{ font-size: clamp(13px, 1.3vw, 20px); }
 .hp-scroll-error{ margin: 4px 0 8px; padding: 6px 10px; border-radius: 8px; background: #f8d7cf; border: 1px solid #b3261b; color: #7a1a10; font: 700 13px/1.3 Georgia, serif; }
-.account-open{ margin-left: auto; padding: 6px 12px; border-radius: 8px; background: linear-gradient(#ffe08a, #c98a12); border: 2px solid #1d0f06; font: 900 12px/1 "Cinzel", serif; color: #2b1408; white-space: nowrap; }
+.account-open{ margin-left: auto; min-height: 44px; padding: 6px 14px; border-radius: 8px; background: linear-gradient(#ffe08a, #c98a12); border: 2px solid #1d0f06; font: 900 12px/1 "Cinzel", serif; color: #2b1408; white-space: nowrap; }
 .social-signin{ display: flex; flex-direction: column; align-items: center; gap: 8px; }
 .social-or{ font: italic 600 12px/1 Georgia, serif; color: #6b4120; }
 .google-btn:empty{ display: none; }
@@ -1208,7 +1226,7 @@
 
 /* ── Arena on a phone: lobbies scroll, the host's Start stays in reach ── */
 .arena-menu-screen, .player-lobby-screen{ overflow-y: auto; }
-.arena-menu-body{ flex: 1 0 auto; justify-content: safe center; padding-top: 0.6rem; }
+.arena-menu-body{ flex: 1 0 auto; justify-content: safe center; padding: 0.6rem 14px 2rem; }
 .player-lobby-body{ flex: 1 0 auto; justify-content: safe center; padding-top: 0.8rem; padding-bottom: 1.4rem; }
 .player-lobby-others{ width: 100%; margin-top: 0.8rem; }
 .emp .player-lobby-others .host-players-heading{ color: #e9c98a; text-align: center; font-family: 'Cinzel', serif; }
@@ -1312,3 +1330,62 @@
 .kick-dialog .modal-title{ color: #ffe7a3; font-family: 'Cinzel Decorative', serif; }
 .kick-dialog .kick-x{ color: #ff9a7a; font-size: 1.2rem; }
 
+/* ══ One look across screens ═══════════════════════════════════════════ */
+/* Dark behind every screen: the base sand flashed between two screens and while one loads. */
+.app{ background: #1d0b06; }
+
+/* The back button and title sit in the same place on every screen and stay in reach while a long page scrolls. */
+.emp .screen-topbar{ padding: 12px 14px 8px; }
+@media (min-width: 700px){ .app-wide .emp .topbar-heading{ font-size: clamp(1.2rem, 3vh, 2rem); } }
+.profile-content > .screen-topbar, .tab-screen > .screen-topbar.screen-topbar{
+  position: sticky; top: 0; z-index: 5; flex-shrink: 0;
+  background: linear-gradient(rgb(29 11 6 / 0.97) 82%, transparent);
+}
+.profile-content > .screen-topbar{ margin: 0 -1rem; }
+.profile-content{ padding-left: 1rem; padding-right: 1rem; }
+.tab-screen > .screen-topbar.screen-topbar{ margin: 0 -14px; }
+
+/* A single link or switch is its own card, not a box inside a box. */
+.emp .profile-section:has(> .setting-row:only-child){ padding: 0; }
+.emp .profile-section > .setting-row:only-child{ min-height: 54px; border: 0; background: none; }
+
+/* Tab screens: content fades out under the floating tabs instead of showing through them. */
+.app-tabbed:not(.app-city)::after{
+  content: ''; position: absolute; z-index: 19; left: 0; right: 0; bottom: 0; height: calc(104px + env(safe-area-inset-bottom)); pointer-events: none;
+  background: linear-gradient(transparent, rgb(20 8 4 / 0.9) 70%);
+}
+
+/* Thumb-sized targets; small pills keep their size and get a larger hit area. */
+.emp .seg-btn{ min-height: 44px; }
+.emp .options-sheet .seg-btn{ min-height: 40px; }
+.tb-gifts{ position: relative; min-height: 34px; }
+.tb-gifts::after{ content: ''; position: absolute; inset: -7px -2px; }
+
+/* Leave / End and Skip in the game: same metal as the rest. */
+.leave-race-btn{
+  background: linear-gradient(#a32a22, #6b1210); border: 2px solid #e3b754; box-shadow: 0 0 0 2px #1d0f06, 0 4px 10px rgb(0 0 0 / 0.5);
+  color: #fff1d0; font-family: 'Cinzel', serif; font-weight: 900;
+}
+.leave-race-btn.arena-skip{ background: linear-gradient(#ffe89f, #e9b23a 55%, #c98a12); border-color: #1d0f06; box-shadow: 0 0 0 2px #e3b754, 0 4px 10px rgb(0 0 0 / 0.5); color: #2b1408; }
+.leave-race-btn.leave-race-btn:active{ border-bottom-width: 2px; }
+
+/* Every button answers the finger. */
+.emp .seg-btn, .pr-chip, .pr-go, .pr-next, .pr-review, .pr-race, .hm-play, .hm-about, .tab-banner, .lbx-row, .jr-home, .look-button, .be-avatar, .be-mode, .account-open, .btn-secondary, .setting-row, .tb-me, .tb-gifts, .tabbar-btn{ transition: scale 0.12s ease-out, filter 0.12s ease-out; }
+:is(.emp .seg-btn, .pr-chip, .pr-go, .pr-next, .pr-review, .pr-race, .hm-about, .tab-banner, .lbx-row, .look-button, .be-avatar, .be-mode, .account-open, .btn-secondary, .setting-row, .tb-me, .tb-gifts, .tabbar-btn):active:not(:disabled){ scale: 0.97; filter: brightness(1.08); }
+button:focus-visible, a:focus-visible, summary:focus-visible{ outline: 3px solid #ffe08a; outline-offset: 2px; }
+
+@media (min-width: 700px){ .app-wide .host-lobby-screen .host-actions{ padding-top: 0.7rem; } }
+
+/* Confirm dialogs (leave, end, kick): parchment like every other sheet, over a darker veil. */
+.modal-overlay{ background: rgb(20 8 4 / 0.7); }
+.modal-card{ background: #f3e2bb; border-color: #b88a3a; box-shadow: 0 0 0 2px #1d0f06, inset 0 0 18px rgb(120 70 20 / 0.35), 0 14px 34px rgb(0 0 0 / 0.6); color: #3b2412; font-family: 'Cinzel', Georgia, serif; }
+.modal-card .modal-title{ font: 900 1.25rem/1.2 'Cinzel Decorative', serif; color: #6b1d0e; }
+.modal-card .modal-text{ font: 15px/1.45 Georgia, serif; }
+.modal-card .btn-secondary{ min-height: 48px; background: linear-gradient(#43240f, #2a160a); color: #ffe7a3; border: 2px solid #e3b754; font-family: 'Cinzel', serif; font-weight: 700; }
+.modal-card.kick-dialog, .modal-card.options-sheet{ background: #2a160b; color: #ffe7a3; }
+.modal-card.kick-dialog .modal-title, .modal-card.options-sheet .modal-title{ color: #ffe7a3; }
+
+/* Text that sat dark on dark, or on the light rays. */
+.emp .slot-level{ color: #e9c98a; }
+.emp.host-lobby-screen .host-actions .arena-hint{ color: #f3e2bb; }
+.cr.wide .cr-champion small{ width: fit-content; margin-left: auto; margin-right: auto; padding: 5px 16px; border-radius: 999px; background: rgb(20 8 4 / 0.72); }
