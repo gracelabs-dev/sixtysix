@@ -167,7 +167,9 @@ is 506 KB. It draws at full rate behind the start, pause and end cards.
 
 ## December 2026: second pass
 
-Triangles per frame, before → after: My Home on a phone 58,000 → 105,000; the
-city's opening view on a phone 116,000 → 136,000; the whole city on a desktop
-289,000 → 349,000. Draw calls went up by 2 to 4. Measured in desktop Chrome, not on
-a phone.
+Triangles per frame, before → after: My Home on a phone (house 9) 58,000 →
+89,000; the city's opening view on a phone 116,000 → 151,000; the whole city on a
+desktop 289,000 → 356,000. Draw calls went up by 2 to 6. Measured in desktop
+Chrome at the low and high tiers, not on a phone. Only new light or texture so
+far, no new models: the vineyard, fields and threshing floor, the fence pieces,
+the city's houses, its wall and gates, and the Temple itself.

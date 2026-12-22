@@ -114,7 +114,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
   )
   const ground = useMemo(() => groundGeometry(), [])
   const trees = useMemo(() => placeYardTrees(), [])
-  const treeGeo = useMemo(() => ({ olive: oliveGeometry(true), cypress: cypressGeometry(), palm: palmGeometry() }), [])
+  const treeGeo = useMemo(() => ({ olive: oliveGeometry(), cypress: cypressGeometry(), palm: palmGeometry() }), [])
   const greens = useMemo(() => placeYardGreens(), [])
   const greenGeo = useMemo(() => ({ tuft: grassTuftGeometry(), bush: bushGeometry() }), [])
 

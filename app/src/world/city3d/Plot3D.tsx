@@ -41,7 +41,7 @@ interface Props extends PlotSceneProps {
   onLost?: () => void
 }
 
-export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep }: Props) {
+export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep, covered = false }: Props) {
   const t = useT()
   const locale = useLocale((s) => s.locale)
   const bridge = useMemo(() => newBridge(), [])
@@ -116,28 +116,35 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
   const stock = Object.fromEntries([
     ...SPOTS.map((s) => {
       const { waiting, icon } = spotStatus(s, levels, plot, seen)
-      const make = levelDef(s, levels[s])?.make?.material
-      return [s, { n: waiting, icon, have: (make && plot?.inventory[make]) || 0 }]
+      return [s, { n: waiting, icon, of: levelDef(s, levels[s])?.make?.material }]
     }),
     ...FIELD_IDS.map((f) => {
       const c = plot?.crops?.[f]
       return [f, c && c.readyAt <= now && !c.raid ? { n: c.amount, icon: MATERIAL_INFO[c.crop].icon, of: c.crop } : { n: 0, icon: '' }]
     }),
-  ]) as Record<string, { n: number; icon: string; have?: number; of?: Material }>
+  ]) as Record<string, { n: number; icon: string; of?: Material }>
   const stockKey = Object.entries(stock).map(([k, s]) => `${k}${s.n}`).join()
-  const before = useRef<typeof stock | null>(null)
+  const before = useRef<{ stock: typeof stock; have: Partial<Record<Material, number>> } | null>(null)
+  const pending = useRef<Record<string, { n: number; icon: string; key: number }>>({})
   const [gains, setGains] = useState<Record<string, { n: number; icon: string; key: number }>>({})
   useEffect(() => {
     const old = before.current
-    before.current = stock
+    const have = { ...plot?.inventory }
+    before.current = { stock, have }
     if (!old) return
-    // Only what reached the store counts: a fire empties a building too.
-    const inv = plot?.inventory
-    const got = Object.keys(stock).filter((k) => old[k].n >= 1 && stock[k].n < old[k].n && (k in SPOT_3D ? (stock[k].have ?? 0) > (old[k].have ?? 0) : !!old[k].of && (inv?.[old[k].of!] ?? 0) > 0))
-    if (!got.length) return
-    got.forEach((k) => bridge.bump?.(k))
-    setGains((g) => ({ ...g, ...Object.fromEntries(got.map((k) => [k, { n: old[k].n - stock[k].n, icon: old[k].icon, key: Date.now() }])) }))
+    // Only what reached the store counts: a fire or raiders empty a place too.
+    for (const [k, was] of Object.entries(old.stock)) {
+      if (was.n < 1 || !was.of || stock[k].n >= was.n || (have[was.of] ?? 0) <= (old.have[was.of] ?? 0)) continue
+      pending.current[k] = { n: was.n - stock[k].n, icon: was.icon, key: Date.now() }
+    }
   }, [stockKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const got = pending.current
+    if (covered || !Object.keys(got).length) return
+    pending.current = {}
+    Object.keys(got).forEach((k) => bridge.bump?.(k))
+    setGains((g) => ({ ...g, ...got }))
+  }, [stockKey, covered, bridge])
   const gain = (id: string) =>
     gains[id] && (
       <span key={gains[id].key} className="p3-gain" aria-hidden="true">

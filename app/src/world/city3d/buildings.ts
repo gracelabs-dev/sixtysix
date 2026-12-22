@@ -24,6 +24,7 @@ import {
 import type { LandmarkId } from '../cityLayout'
 import { heightAt, MOUNT_PTS, MOUNT_TOP, rng, STAIRS } from './space'
 import { buildStreets } from './roads'
+import { GARDENS } from './trees'
 
 /**
  * Everything in the city that never changes, as two merged geometries (one
@@ -594,6 +595,29 @@ function sheepPen(plain: Geo) {
   }
 }
 
+/** A kitchen garden in a gap between the streets: three beds of greens, and flowers, vines or a scarecrow by turns. */
+function garden(plain: Geo, x: number, z: number, i: number) {
+  const slope = Math.max(heightAt(x - 1.6, z), heightAt(x + 1.6, z), heightAt(x, z - 1.2), heightAt(x, z + 1.2))
+  plain.frame = frameAt(x, slope, z, 0)
+  plain.box(0, -1.2, 0, 3.5, 1.26, 2.6, '#9a7248', { jitter: 0.04 })
+  for (let k = 0; k < 7; k++) for (const e of [-1.38, 1.38]) plain.box(-1.56 + k * 0.52, -0.5, e, 0.48, 0.68, 0.24, k % 2 ? C.lime : C.limeDark, { jitter: 0.08 })
+  const crop = [['#7fa644', '#6b9138'], ['#93b352', '#d65a8a'], ['#6b9138', '#e0aa3e']][i % 3]
+  for (let r = 0; r < 3; r++) for (let k = 0; k < 6; k++) {
+    const [px, pz] = [-1.4 + k * 0.56, -0.8 + r * 0.8]
+    if (i % 3 === 0) plain.cone(px, 0.05, pz, 0.24, 0.75, crop[(r + k) % 2], 5)
+    else {
+      blob(plain, px, 0.24, pz, 0.27, 0.24, 0.26, i % 2 ? '#6b9138' : crop[0], k)
+      if ((r + k) % 2) blob(plain, px, 0.47, pz, 0.12, 0.09, 0.12, crop[1], r)
+    }
+  }
+  if (i % 4 === 1) {
+    plain.box(1.45, 0, 0, 0.08, 1.7, 0.08, C.woodDark, { jitter: 0 })
+    plain.box(1.45, 1.0, 0, 0.1, 0.55, 0.9, i % 8 === 1 ? C.indigo : C.madder)
+    blob(plain, 1.45, 1.75, 0, 0.18, 0.2, 0.18, '#e0c26a')
+  }
+  plain.frame.identity()
+}
+
 export interface StaticCity {
   stone: BufferGeometry
   plain: BufferGeometry
@@ -612,6 +636,7 @@ export function buildCity(): StaticCity {
   const p = pool(stone, plain)
   const landmarks = [market(stone, plain, rand), governor(stone, plain), p.spot]
   sheepPen(plain)
+  GARDENS.forEach(([x, z], i) => garden(plain, x, z, i))
   const sheep = GATES.find((g) => g.sheep) ?? GATES[0]
   landmarks.push({ id: 'gate', x: sheep.x, z: sheep.z, y: heightAt(sheep.x, sheep.z), top: heightAt(sheep.x, sheep.z) + 14, hw: 9, hd: 4.5, ry: wallDir(sheep.t).ry })
   const k = SANCTUARY.scale

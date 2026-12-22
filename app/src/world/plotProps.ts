@@ -12,6 +12,8 @@ export interface PlotSceneProps {
   /** Your own plot: a carrier in the yard hands over a gift. */
   onGift?: (figure: GiftFigure) => Promise<string>
   className?: string
+  /** A sheet lies over the yard: what was collected flies up once it closes. */
+  covered?: boolean
   /** Your own plot: where today's lost sheep hides (an index into sheepPlaces.ts), and what finding it does. */
   sheep?: number
   onSheep?: () => void

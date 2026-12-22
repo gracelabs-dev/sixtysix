@@ -414,7 +414,7 @@ export function placeYardTrees(): { olive: { m: Matrix4[]; c: Color[] }; cypress
   spots.forEach(([x, z], i) => {
     const cypress = i % 5 === 0
     const s = cypress ? 0.8 + rand() * 0.4 : 0.85 + rand() * 0.5
-    const palm = i % 7 === 3
+    const palm = i % 14 === 3
     const set = palm ? out.palm : cypress ? out.cypress : out.olive
     set.m.push(new Matrix4().compose(new Vector3(x, groundAt(x, z), z), new Quaternion().setFromAxisAngle(up, rand() * 6.3), new Vector3(s, s, s)))
     // Greener than the city's dusty olives.
