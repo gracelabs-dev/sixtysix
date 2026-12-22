@@ -31,10 +31,15 @@ export const JOBS: Record<JobId, JobDef> = {
 }
 
 /** Jobs open from this house level; one shift a UTC day; a new job at most once a week. */
-export const JOB_HOUSE = 5
+export const JOB_HOUSE = 2
 export const SHIFT_QUESTIONS = 5
-/** Coins per right answer in a shift (the governor earns GOVERNOR.payFactor × this). */
-export const SHIFT_PAY = 6
+/** The day's wage for working a shift, whatever the answers (Matt 20:2). */
+export const SHIFT_WAGE = 40
+/** … and coins per right answer on top (the governor earns GOVERNOR.payFactor × both). */
+export const SHIFT_PAY = 12
+/** A raise on the wage for every RAISE.every shifts worked. */
+export const RAISE = { every: 10, coins: 5, max: 50 }
+export const wageOf = (shifts: number) => SHIFT_WAGE + Math.min(RAISE.max, Math.floor(shifts / RAISE.every) * RAISE.coins)
 /** A shift counts as worked with this many right. */
 export const SHIFT_PASS = 3
 export const JOB_SWITCH_MS = 7 * DAY_MS
@@ -65,9 +70,9 @@ export function shiftError(s: Pick<PlotState, 'job'>, now: number): ShiftError |
   if (s.job.day === day(now)) return 'done'
   return null
 }
-/** What a shift with `right` answers pays. */
-export function shiftPay(id: JobId, right: number, governor: boolean) {
-  const coins = right * SHIFT_PAY * (governor ? GOVERNOR.payFactor : 1)
+/** What a shift with `right` answers pays after `shifts` worked before. */
+export function shiftPay(id: JobId, right: number, governor: boolean, shifts = 0) {
+  const coins = (wageOf(shifts) + right * SHIFT_PAY) * (governor ? GOVERNOR.payFactor : 1)
   const goods: Materials = {}
   for (const [m, n] of Object.entries(JOBS[id].bonus)) goods[m as keyof Materials] = (n ?? 0) * right
   return { coins, goods }
@@ -83,7 +88,7 @@ export const GOVERNOR = {
   examQuestions: 10,
   examPass: 9,
   termMs: 28 * DAY_MS,
-  payFactor: 5,
+  payFactor: 3,
   /** Every week in office: a stipend for the governor's house. */
   stipend: { cedar: 5, gold: 1 } as Materials,
   /** The gate toll the governor may set, and how often a feast may be declared. */

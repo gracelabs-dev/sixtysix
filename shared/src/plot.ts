@@ -10,6 +10,7 @@
  * (`PlotState.mods`), and every rule below reads them from there.
  */
 import { NO_MODS, SEVEN_YEARS_MS, type PlotMods } from './skills'
+import type { Decor, HarvestRound, Watering } from './homeFun'
 import type { GiftLog } from './life'
 import type { Bake, Crop, Expedition, Glean } from './farm'
 import type { DayCount, Helper } from './homeLife'
@@ -502,6 +503,13 @@ export interface PlotState {
   city?: CityBoons
   /** Work in the city (shared/src/jobs.ts). */
   job?: JobState
+  // Play in the yard (shared/src/homeFun.ts):
+  round?: HarvestRound
+  decor?: Decor[]
+  /** Gardens this family watered today (user ids); how often theirs was, and by whom lately. */
+  water?: Watering
+  watered?: DayCount
+  waterers?: Helper[]
 }
 
 export type EventKind = 'philistines' | 'repelled' | 'quake' | 'drought' | 'locusts' | 'fire' | 'fireOut' | 'visitors' | 'caravan' | 'rain'

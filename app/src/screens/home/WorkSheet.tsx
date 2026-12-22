@@ -1,8 +1,9 @@
-import { GOVERNOR, JOB_HOUSE, JOB_IDS, JOBS, SHIFT_PAY, SHIFT_QUESTIONS, governorError, levelForXp, shiftError, takeJobError, weekStartUtc, type PlotState } from '@sixtysix/shared'
+import { GOVERNOR, JOB_HOUSE, JOB_IDS, JOBS, SHIFT_PAY, SHIFT_QUESTIONS, RAISE, shiftPay, wageOf, governorError, levelForXp, shiftError, takeJobError, weekStartUtc, type PlotState } from '@sixtysix/shared'
 import { usePlotStore } from '../../plot/plotStore'
 import { useAccountStore } from '../../account/accountStore'
 import { useGameStore } from '../../game/store'
 import { t as tNow, tServer, useLocale, useT } from '../../i18n'
+import { verseRef } from '../../i18n/verseRef'
 import { countdown } from './homeUtil'
 import { Sheet } from './parts'
 import { listMaterials } from './plotText'
@@ -24,7 +25,7 @@ export function WorkCard({ plot, now }: { plot: PlotState; now: number }) {
     <div className="hev-card">
       <span>
         <strong>{job ? t('home.work.jobLine', { icon: JOBS[job.id].icon, job: t(`home.work.jobs.${job.id}.name`) }) : t('home.work.findWork')}</strong>
-        <small>{job ? (open ? t('home.work.shiftReady', { n: SHIFT_QUESTIONS, pay: SHIFT_PAY }) : t('home.work.shiftToday')) : t('home.work.findSub')}</small>
+        <small>{job ? (open ? t('home.work.shiftReady', { n: SHIFT_QUESTIONS, pay: SHIFT_PAY, wage: wageOf(job.shifts) }) : t('home.work.shiftToday')) : t('home.work.findSub')}</small>
       </span>
       <span className="hev-btns">
         {open && (
@@ -66,10 +67,10 @@ export function WorkSheet({ plot, now }: { plot: PlotState; now: number }) {
     <Sheet closeTitle={t('home.close')} onClose={() => setWorkOpen(false)}>
       <div className="hp-sheet-body work">
         <h3>{t('home.work.title')}</h3>
-        <p className="hp-what">{t('home.work.what', { n: SHIFT_QUESTIONS, pay: SHIFT_PAY })}</p>
+        <p className="hp-what">{t('home.work.what', { n: SHIFT_QUESTIONS, pay: SHIFT_PAY, wage: wageOf(shifts), raise: RAISE.coins, every: RAISE.every })}</p>
         {plot.job && !shiftError(plot, now) && (
           <button className="hp-btn gold big" disabled={busy} onClick={() => void startShift()}>
-            {t('home.work.shiftGo')} · {t('home.work.shiftReady', { n: SHIFT_QUESTIONS, pay: SHIFT_PAY })}
+            {t('home.work.shiftGo')} · {t('home.work.upTo', { n: shiftPay(plot.job.id, SHIFT_QUESTIONS, isGovernor, shifts).coins })}
           </button>
         )}
         <ul className="work-jobs">
@@ -82,7 +83,7 @@ export function WorkSheet({ plot, now }: { plot: PlotState; now: number }) {
                 <span className="work-name">
                   <strong>{t(`home.work.jobs.${id}.name`)}</strong>
                   <small>
-                    {t(`home.work.jobs.${id}.what`)} · {listMaterials(JOBS[id].bonus)} · <em>{JOBS[id].verse}</em>
+                    {t(`home.work.jobs.${id}.what`)} · {listMaterials(JOBS[id].bonus)} · <em>{verseRef(JOBS[id].verse, locale)}</em>
                   </small>
                 </span>
                 {mine ? (

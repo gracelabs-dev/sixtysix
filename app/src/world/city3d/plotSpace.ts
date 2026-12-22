@@ -76,6 +76,9 @@ const NODES: Record<YardNode, [number, number]> = {
   ap: [-12, -3.6],
 }
 
+/** The stops as places (the round's baskets stand on them). */
+export const YARD_NODES = NODES
+
 const area = (x: number, z: number, rx: number, rz: number) => ({ x: x * PX, y: z * PX, rx: rx * PX, ry: rz * PX })
 
 /** The yard's layout for its people and animals (walker px: units × `PX`). */

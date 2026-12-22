@@ -62,7 +62,7 @@ export default {
     lot: 'Parzelle {n}',
     outside: 'vor den Mauern',
     profile: 'Profil ›',
-    drag: 'Zieh, um dich umzusehen; mit zwei Fingern oder den Knöpfen drehst du den Hof. Bauen kann hier nur die Familie selbst.',
+    drag: 'Zieh, um dich umzusehen. Bauen kann hier nur die Familie selbst.',
     tent: 'Hier wurde noch nicht gebaut – auf dem Land steht ein Zelt.',
   },
 

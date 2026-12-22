@@ -42,7 +42,7 @@
 
 /* ── skill tree screen ────────────────────────────────────────────────── */
 .st{ overflow: hidden; }
-.st .screen-topbar{ padding: 12px 12px 6px; max-width: 1100px; width: 100%; margin: 0 auto; }
+.st .screen-topbar{ max-width: 1100px; width: 100%; margin: 0 auto; }
 .st-scroll{ flex: 1; min-height: 0; overflow-y: auto; padding: 0 12px calc(24px + env(safe-area-inset-bottom)); max-width: 1100px; width: 100%; margin: 0 auto; }
 
 .st-level{
@@ -50,21 +50,21 @@
   border: 3px solid #b88a3a; box-shadow: 0 0 0 2px #1d0f06, inset 0 0 18px rgb(120 70 20 / 0.35);
 }
 .st-level-num{ display: flex; flex-direction: column; align-items: center; line-height: 1; }
-.st-level-num small{ font: 900 9px/1 'Cinzel', serif; letter-spacing: 0.2em; text-transform: uppercase; color: #6b4120; }
+.st-level-num small{ font: 900 11px/1 'Cinzel', serif; letter-spacing: 0.06em; text-transform: uppercase; color: #6b4120; }
 .st-level-num strong{ font: 900 30px/1 'Cinzel Decorative', serif; color: #6b1d0e; }
 .st-level-bar{ flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
 .st-level-bar small{ font: 700 11px/1.2 'Cinzel', serif; color: #6b4120; }
 .st-bar{ height: 10px; border-radius: 6px; background: rgb(59 36 18 / 0.25); overflow: hidden; border: 1px solid #8a6324; }
 .st-bar span{ display: block; height: 100%; background: linear-gradient(90deg, #c98a12, #ffe08a); }
 .st-points{
-  width: 62px; height: 62px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
+  width: 70px; height: 70px; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; flex-shrink: 0;
   background: radial-gradient(circle at 35% 30%, #6b4120, #2a160a); border: 2px solid #8a6324; color: #e9c98a; line-height: 1;
 }
 .st-points strong{ font: 900 24px/1 'Cinzel', serif; }
-.st-points small{ font: 900 9px/1 'Cinzel', serif; text-transform: uppercase; letter-spacing: 0.1em; }
+.st-points small{ font: 900 11px/1 'Cinzel', serif; text-transform: uppercase; letter-spacing: 0; }
 .st-points.has{ background: radial-gradient(circle at 35% 30%, #fff1b8, #e9b23a 50%, #8a5a10); color: #2b1408; border-color: #1d0f06; box-shadow: 0 0 0 2px #e3b754, 0 0 16px rgb(255 214 110 / 0.7); }
 
-.st-intro{ margin: 10px 2px; font: 700 12px/1.35 'Cinzel', serif; color: #e9c98a; text-align: center; text-shadow: 0 1px 2px #000; }
+.st-intro{ margin: 12px 2px; font: 14px/1.4 Georgia, serif; text-wrap: balance; color: #f3e2bb; text-align: center; text-shadow: 0 1px 2px #000; }
 .st-locked{
   margin: 10px 0; padding: 14px; border-radius: 12px; background-color: #f3e2bb; color: #3b2412; text-align: center;
   border: 3px solid #b88a3a; box-shadow: 0 0 0 2px #1d0f06; display: flex; flex-direction: column; gap: 10px; align-items: center;
@@ -74,7 +74,8 @@
 
 .st-tabs{ margin: 4px 0 10px; }
 .st-tabs .seg-btn{ flex: 1; font-size: 12px; padding: 8px 4px; }
-.st-tabs .seg-btn small{ opacity: 0.8; margin-left: 2px; }
+.st-tabs .seg-btn small{ margin-left: 2px; font-size: 11px; }
+.st-tabs .seg-btn:not(.selected){ background: rgb(29 15 6 / 0.82); border-color: #b88a3a; color: #f3dfb0; }
 
 .st-paths{ display: grid; gap: 12px; }
 .st-paths.preview{ opacity: 0.75; filter: saturate(0.6); }
@@ -89,14 +90,14 @@
 
 .st-tier{ position: relative; display: flex; gap: 8px; align-items: stretch; padding: 8px 0; border-top: 1px dashed rgb(227 183 84 / 0.35); }
 .st-tier:first-of-type{ border-top: 0; }
-.st-tier-label{ width: 34px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #e3b754; }
+.st-tier-label{ width: 44px; flex-shrink: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; color: #e3b754; }
 .st-tier-label span{ font: 900 16px/1 'Cinzel Decorative', serif; }
-.st-tier-label small{ font: 700 8.5px/1.1 'Cinzel', serif; text-align: center; color: #e9c98a; }
+.st-tier-label small{ font: 700 11px/1.1 'Cinzel', serif; text-align: center; color: #e9c98a; }
 .st-tier.locked .st-nodes{ opacity: 0.55; }
 .st-nodes{ flex: 1; display: flex; flex-wrap: wrap; gap: 8px; justify-content: space-around; }
 
 .st-node{
-  width: 96px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; background: none; border: 0;
+  width: 108px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 4px 2px; background: none; border: 0;
   color: #ffe7a3; font-family: 'Cinzel', serif; cursor: pointer;
 }
 .st-medal{
@@ -116,11 +117,11 @@
   position: absolute; right: -3px; top: -3px; width: 18px; height: 18px; border-radius: 50%; background: #2f7a2a; border: 1.5px solid #fff1d0;
   color: #fff; font: 900 13px/15px sans-serif; text-align: center;
 }
-.st-node-name{ font: 800 10.5px/1.15 'Cinzel', serif; text-align: center; min-height: 2.3em; text-shadow: 0 1px 2px #000; }
+.st-node-name{ font: 800 12px/1.15 'Cinzel', serif; text-align: center; min-height: 2.3em; text-shadow: 0 1px 2px #000; }
 .st-pips{ display: flex; gap: 3px; }
 .st-pips i{ width: 8px; height: 8px; border-radius: 50%; border: 1px solid #e3b754; background: transparent; }
 .st-pips i.on{ background: #ffd36b; box-shadow: 0 0 4px #ffd36b; }
-.st-pips em{ font: 700 9px/1 'Cinzel', serif; font-style: normal; text-transform: uppercase; letter-spacing: 0.1em; color: #e9c98a; }
+.st-pips em{ font: 700 11px/1 'Cinzel', serif; font-style: normal; text-transform: uppercase; color: #e9c98a; }
 
 .st-foot{ display: flex; justify-content: center; margin-top: 14px; }
 .st-sheet .st-ranks{ margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 6px; }

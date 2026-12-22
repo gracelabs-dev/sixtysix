@@ -92,8 +92,8 @@
   overflow: hidden;
   --ms-ink: #3b2412; --ms-dark: #1d0f06; --ms-gold: #e3b754; --ms-paper: #f3e2bb;
 }
-.ms .screen-topbar{ padding: 0.8rem 12px 0.4rem; gap: 6px; grid-template-columns: 42px 1fr minmax(42px, auto); }
-.ms .topbar-heading{ font-size: 1.15rem; min-width: 0; }
+.ms .screen-topbar{ gap: 6px; grid-template-columns: 44px 1fr minmax(44px, auto); }
+.ms .topbar-heading{ font-size: clamp(1rem, 4.7vw, 1.3rem); min-width: 0; }
 .ms-body{ flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; padding: 4px 12px 18px; display: flex; flex-direction: column; }
 .ms-phase{ flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .ms-col{ display: flex; flex-direction: column; gap: 8px; flex: 1; min-height: 0; }
@@ -101,7 +101,6 @@
 .ms-settings .ms-hint{ color: #6b4120; }
 .ms-wait{ text-align: center; font: 700 14px/1.4 'Cinzel', serif; color: #ffe7a3; padding: 6px; text-shadow: 0 2px 3px #000; }
 .ms-link{ background: none; border: none; color: #6b1d0e; font: 700 13px 'Cinzel', serif; text-decoration: underline; padding: 6px; cursor: pointer; }
-.ms .btn-play:disabled{ opacity: 0.5; }
 .ms-wide-btn{ margin: 0; font-size: 1.1rem; }
 .ms-seat-tag{
   justify-self: end; padding: 4px 10px; border-radius: 999px; font: 900 12px/1 'Cinzel', serif; white-space: nowrap; color: #fff;
@@ -115,8 +114,8 @@
 .ms-menu{ gap: 12px; }
 .ms-hero{ text-align: center; padding: 6px 4px 2px; }
 .ms-hero-icons{ display: block; font-size: 34px; letter-spacing: 6px; filter: drop-shadow(0 4px 4px rgb(0 0 0 / 0.6)); }
-.ms-hero p{ margin-top: 4px; font: 700 14px/1.3 'Cinzel', serif; color: #ffe7a3; text-shadow: 0 2px 3px #000; }
-.ms-hero small{ display: block; margin-top: 4px; font: italic 600 12px Georgia, serif; color: #e9c98a; }
+.ms-hero p{ margin-top: 6px; font: 15px/1.4 Georgia, serif; text-wrap: pretty; color: #fbeecb; text-shadow: 0 2px 3px #000; }
+.ms-hero small{ display: block; margin-top: 6px; font: italic 13px/1.35 Georgia, serif; color: #e9c98a; }
 .ms-lobby{ display: flex; flex-direction: column; gap: 12px; }
 .ms-code-card{ display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; }
 .ms-code-card .arena-code{ font-size: 2.4rem; letter-spacing: 0.12em; line-height: 1; }
@@ -159,11 +158,11 @@
 .ms-seat-face.big{ width: 54px; height: 54px; }
 .ms-seat-face > *{ width: 100%; height: 100%; }
 .ms-seat-info{ display: flex; flex-direction: column; min-width: 0; line-height: 1.1; }
-.ms-seat-name{ font: 700 10px 'Cinzel', serif; color: var(--ms-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ms-seat-name{ font: 700 11px 'Cinzel', serif; color: var(--ms-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ms-seat-land{ font: 900 14px 'Cinzel', serif; color: var(--ms-ink); display: flex; gap: 4px; align-items: baseline; }
-.ms-seat-land small{ font: 600 9px Georgia, serif; color: #6b4120; }
+.ms-seat-land small{ font: 600 10px Georgia, serif; color: #6b4120; }
 .ms-reg{ white-space: nowrap; }
-.ms-seat-meta{ display: flex; gap: 5px; align-items: center; font: 700 9px Georgia, serif; color: #6b4120; min-height: 9px; }
+.ms-seat-meta{ display: flex; gap: 5px; align-items: center; font: 700 10px Georgia, serif; color: #6b4120; min-height: 9px; }
 .ms-walls{ display: inline-flex; gap: 2px; }
 .ms-score.wide .ms-seat{ padding: 6px 10px; gap: 8px; }
 .ms-score.wide .ms-seat-face{ width: 44px; height: 44px; }
@@ -184,7 +183,7 @@
 .ms-map-frame > svg{ display: block; width: 100%; height: 100%; }
 .ms-map-frame.pz{ width: 100%; height: 100%; min-height: 0; }
 .ms-map-frame.pz.pin{ height: 52vh; min-height: 260px; }
-.ms-credit{ font: italic 600 10px Georgia, serif; color: #e9c98a; opacity: 0.8; text-align: center; }
+.ms-credit{ font: italic 11px Georgia, serif; color: #e9c98a; opacity: 0.8; text-align: center; }
 .ms-map-over{ position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .ms-truth-glow{ fill: rgb(255 236 150 / 0.55); }
 .ms-truth{ fill: #fff6c8; stroke: #a87b12; stroke-width: 2.5; }
@@ -238,7 +237,7 @@
 .ms-axis{ stroke: #5a4326; stroke-width: 3; }
 .ms-answer-bar{ fill: #a87b12; }
 .ms-numline-label{ font: 800 13px 'Cinzel', serif; }
-.ms-numline-name{ font: 700 10px Georgia, serif; }
+.ms-numline-name{ font: 700 11px Georgia, serif; }
 .ms-numline-answer{ font: 900 16px 'Cinzel', serif; fill: #6b1d0e; }
 .ms-gaps{ display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 4px; }
 .ms-gap{ padding: 5px 10px; border-radius: 999px; font: 700 13px Georgia, serif; color: #fff; background: var(--seat); opacity: 0.85; text-shadow: 0 1px 1px #000; }
@@ -278,9 +277,9 @@
 .ms-board-lobby .ms-lobby-seats{ width: min(680px, 100%); }
 .ms-board-grid{ flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(320px, 1fr); gap: 18px; padding-top: 10px; }
 .ms-board-map{ min-height: 0; display: flex; justify-content: center; align-items: center; }
-.ms-board-map .ms-map-frame{ height: 100%; max-height: calc(100vh - 90px); }
+.ms-board-map .ms-map-frame{ height: 100%; max-height: calc(100dvh - 90px); }
 .ms-board-map .ms-tiereveal{ width: 100%; max-width: 620px; }
-.ms-board-map .ms-pinreveal .ms-map-frame{ width: auto; height: calc(100vh - 330px); }
+.ms-board-map .ms-pinreveal .ms-map-frame{ width: auto; height: calc(100dvh - 330px); }
 .ms-board-side{ display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
 .ms-board-side .ms-status-text{ font-size: 18px; }
 .ms-board-panel{ display: flex; flex-direction: column; gap: 10px; }

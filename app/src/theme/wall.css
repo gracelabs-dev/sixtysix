@@ -55,7 +55,7 @@
 .tm-voice-col-track{ position: relative; width: 22px; height: 64px; border-radius: 6px; background: rgb(255 231 163 / 0.12); overflow: hidden; }
 .tm-voice-col-fill{ position: absolute; left: 0; right: 0; bottom: 0; border-radius: 6px 6px 0 0; }
 .tm-voice-col-pct{ font: 900 12px/1 'Cinzel', serif; color: #ffe08a; font-variant-numeric: tabular-nums; }
-.tm-voice-col-num{ font: 800 10px/1 'Cinzel', serif; color: #e9c98a; }
+.tm-voice-col-num{ font: 800 11px/1 'Cinzel', serif; color: #e9c98a; }
 .tm-voice-col.mine .tm-voice-col-track{ box-shadow: 0 0 0 2px #ffe08a; }
 
 /* Between questions: your team's round */
@@ -102,7 +102,7 @@
 .wl3-name{ font: 900 12px/1.15 'Cinzel', serif; color: #fff; }
 .wl3:not(.wide) .wl3-name{ white-space: normal; overflow-wrap: break-word; hyphens: manual; font-size: 11px; }
 .wl3-stones{ font: 800 11px/1.15 'Cinzel', serif; }
-.wl3-size{ font: 700 9px/1.15 'Cinzel', serif; color: #e9c98a; }
+.wl3-size{ font: 700 10px/1.15 'Cinzel', serif; color: #e9c98a; }
 .wl3-faces{ display: flex; align-items: center; justify-content: center; margin: 2px 0; }
 .wl3-face{ width: 30px; height: 30px; margin-left: -5px; }
 .wl3-face:first-child{ margin-left: 0; }

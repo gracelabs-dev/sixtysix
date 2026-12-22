@@ -29,7 +29,7 @@ import {
 import { isNameAllowed } from '@sixtysix/shared'
 import { LOTS, lotOpen } from '@sixtysix/shared/cityLayout'
 import { NAME_REFUSED, cleanName } from './rooms.js'
-import { publicLevels } from './plot.js'
+import { publicYard } from './plot.js'
 
 /**
  * Optional accounts: username + password, sessions as bearer tokens, progress
@@ -616,7 +616,8 @@ export function registerPublicRoutes(app: FastifyInstance): void {
       .get(usernameKey(username)) as (PublicRow & { id: number; lot: number | null; last_active: number | null }) | undefined
     if (!row) return reply.code(404).send({ ok: false, error: 'No such player' })
     const profile = JSON.parse(row.profile) as AccountProfile
-    const levels = publicLevels(row.id)
+    const yard = publicYard(row.id)
+    const levels = yard?.levels ?? null
     return {
       ok: true,
       player: {
@@ -625,6 +626,8 @@ export function registerPublicRoutes(app: FastifyInstance): void {
         idleDays: idleDaysOf(row),
         house: levels?.house ?? 1,
         levels,
+        decor: yard?.decor ?? [],
+        bloom: yard?.bloom ?? false,
         stats: { ...EMPTY_STATS, ...profile.stats },
       },
     }

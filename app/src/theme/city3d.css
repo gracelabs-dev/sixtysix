@@ -43,7 +43,7 @@
   content: ''; position: absolute; left: 50%; bottom: 4px; translate: -50% 0; width: 0; height: 0;
   border-left: 5px solid transparent; border-right: 5px solid transparent; border-top: 11px solid #ffe7a3;
 }
-.c3-n{ position: absolute; inset: 0; display: grid; place-items: center; font: 900 9px/1 'Cinzel', serif; color: #ffe7a3; }
+.c3-n{ position: absolute; inset: 0; display: grid; place-items: center; font: 900 11px/1 'Cinzel', serif; color: #ffe7a3; }
 @media (prefers-reduced-motion: reduce){ .c3 .lf-bubble{ animation: none; } }
 
 /* ══ My Home in 3D (world/city3d/Plot3D): the yard's canvas inside the .ps box, tags over each building, gift signs ══ */
@@ -85,7 +85,7 @@
   animation: lf-badge 1.2s ease-in-out infinite alternate;
 }
 .p3 .c3-nav{ right: 8px; bottom: 8px; gap: 5px; }
-.p3 .c3-nav button{ width: 34px; height: 34px; font-size: 18px; }
+.p3 .c3-nav button{ width: 44px; height: 44px; font-size: 18px; }
 /* Zoomed out (PlotScene3D sets data-far): the names fade; what you need stays as compact pills (+N ready, the build countdown, New!). The tour shows everything. */
 .p3 .p3-stack .ps-tag{ max-height: 3em; transition: opacity 0.35s ease, scale 0.35s ease, max-height 0.35s ease, padding 0.35s ease, border-width 0.35s ease; }
 /* Faded and folded away, so the pills sit right over the building. */
@@ -109,3 +109,7 @@
 }
 .p3[data-far]:not(.touring) .p3-grow{ font-size: 10px; padding: 0 6px; }
 .p3-ribbon.raid{ background: #7a2a12; }
+/* A round, a garden to water or something being placed (YardToys.tsx): the names step aside; an arrow points to what is out of view. */
+.p3.playing .c3-labels{ opacity: 0; pointer-events: none; }
+.p3-arrow{ position: absolute; left: 50%; top: 44%; z-index: 4; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.p3-arrow i{ position: absolute; left: 74px; top: -24px; font: normal 44px/48px sans-serif; color: #ffd76a; text-shadow: 0 0 3px #3a1f08, 0 2px 8px #3a1f08; }
