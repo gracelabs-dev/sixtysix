@@ -29,6 +29,7 @@ export function VisitScreen() {
   const challenge = usePlotStore((s) => s.challenge)
   const [player, setPlayer] = useState<PlayerPage | null>(null)
   const [failed, setFailed] = useState(false)
+  const [can3D] = useState(hasWebGL)
 
   useEffect(() => {
     if (!username) return
@@ -89,7 +90,7 @@ export function VisitScreen() {
           </button>
           <PlotView levels={levels} idleDays={player.idleDays} decor={player.decor} bloom={player.bloom || garden === 'done'} targets={targets} onTarget={water} />
           {levels.field1 > 0 && <Glean username={player.username} />}
-          {player.levels && me && me !== player.username && hasWebGL() && (
+          {player.levels && me && me !== player.username && can3D && (
             <div className="hp-actions vs-glean">
               <button className="hp-btn gold" disabled={!!garden} onClick={() => void import('../world/city3d/decor').then((m) => {
                 setPlants(m.plantPlaces(player.decor ?? []))

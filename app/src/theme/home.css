@@ -465,6 +465,7 @@ img.jr-plot-house{ width: 64px; height: 50px; object-fit: contain; filter: drop-
 .hpf-bottom .hp-error{ margin: 0; }
 .tab-screen.hp-full > .hp-toast{ z-index: 60; }
 /* No heading above the first card: keep it clear of the close button. */
+.hpf-info .hp-foot{ color: #6b4120; }
 .hpf-info:has(> .hev:first-child){ padding-top: 40px; }
 .hpf-info .hev, .hpf-info .hp-round{ margin: 0; }
 .hpf-info .hev-card, .hpf-info .hev-news, .hpf-info .hev-chips span, .hpf-info .hp-round span{ background: linear-gradient(#43240f, #2a160a); }

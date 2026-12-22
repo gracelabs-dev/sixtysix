@@ -356,7 +356,8 @@ comes, at most one bad event every 3 days.
   of the Temple listed under Phase F.
 
 **Release 4 (Phase E, 2026-11-18): work in the city.**
-- Six jobs (one shift of five questions a day, coins and goods).
+- Six jobs (one shift of five questions a day, coins and goods). Since December 2026: from House 2, a fixed day's wage
+  plus coins per right answer, raises for good shifts, no daily cap (numbers in `shared/src/jobs.ts`).
 - The governor as the top job. Defaults chosen while the owner's answer was
   open: House 10, level 30, 50 shifts, an exam of 9 out of 10 and a 2,000-coin
   fee. The term is four weeks.

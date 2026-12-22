@@ -6,7 +6,7 @@ export default {
   signUp: '🔒 Erstelle ein kostenloses Konto für dein eigenes Grundstück in Jerusalem ›',
   loading: 'Das Los wird für dein Grundstück geworfen …',
   tryAgain: 'Nochmal versuchen',
-  foot: '„Wo der HERR nicht das Haus baut, so arbeiten umsonst, die daran bauen.“ – Ps 127:1',
+  foot: '„Wo der HERR nicht das Haus baut, so arbeiten umsonst, die daran bauen.“ – Ps 127,1',
   finished: '{name} ist fertig!',
   started: '{name} – die Bauleute sind an der Arbeit',
   collected: 'Eingesammelt: {list}',
