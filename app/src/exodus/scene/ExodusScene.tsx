@@ -29,7 +29,8 @@ import { Geo } from '../../world/city3d/geo'
 import { rng } from '../../world/city3d/space'
 import { maxDpr } from '../../world/city3d/rig'
 import { plasterTexture } from '../../world/city3d/textures'
-import { EAGLE_Y, lapAt, LANE_W, POWER_SECONDS, TILE, type Biome, type PowerKind, type Run, type RunEvent, type Thing } from '../sim'
+import { isHilly, LAND_TOP, landAt, EAGLE_Y, lapAt, LANE_W, POWER_SECONDS, TILE, type Biome, type PowerKind, type Run, type RunEvent, type Thing } from '../sim'
+import { Chariots } from './chariot'
 import { air, bend, bright, curved, FLAT_Z, toon, toonRamp } from './curve'
 import { Halos, Particles, type Puff } from './fx'
 import { blend, moodOf, newMood } from './moods'
@@ -229,7 +230,7 @@ function groundTextures() {
     seaPath: pathTexture(29, { base: '#d9c394', dark: '#9a7f56', light: '#fbf0cf', puddles: 'rgba(110,190,206,0.6)', pebbles: ['#b9a27c', 60] }),
     nilePath: pathTexture(31, { base: '#c79d68', dark: '#8a6238', light: '#efd3a0', prints: true, pebbles: ['#b08a60', 70], petals: ['#7fae48', '#9ac45a'] }),
     bank: landTexture(32, { base: '#7fa446', dark: '#4f7a30', light: '#b6cf6c', grass: ['#5f9434', '#8fbe4c', '#a8cf60'] }),
-    elimPath: pathTexture(33, { base: '#e3c58c', dark: '#b08a50', light: '#fff0c8', slabs: '#efdcb2', petals: ['#6fae48', '#8cc45a'] }),
+    elimPath: pathTexture(33, { base: '#e3c58c', dark: '#b08a50', light: '#fff0c8', verge: ['#6fae48', '#8cc45a', '#a9d468'], pebbles: ['#c9aa74', 60] }),
     oasis: landTexture(34, { base: '#86b850', dark: '#4e8a3a', light: '#c6de7c', grass: ['#5fa03a', '#92c850', '#b4dc68'], flowers: ['#ffffff', '#ffd85a'] }),
     sinaiPath: pathTexture(35, { base: '#82605e', dark: '#4a3038', light: '#b08a7c', cracks: '#ff7a30', pebbles: ['#7a5c60', 170] }),
     crags: landTexture(36, { base: '#69484e', dark: '#3c2630', light: '#94706c' }),
@@ -239,7 +240,7 @@ function groundTextures() {
     wild: landTexture(43, { base: '#cd8a58', dark: '#97502e', light: '#f0bf88', ripples: true }),
     riverbed: pathTexture(47, { base: '#a89c84', dark: '#6e6858', light: '#d9d0b8', pebbles: ['#b4ab98', 420], puddles: 'rgba(90,150,166,0.55)' }),
     meadow: landTexture(53, { base: '#87a04c', dark: '#566f30', light: '#c0cd78', grass: ['#6f9438', '#9cb850', '#b8cc68'] }),
-    jerichoPath: pathTexture(55, { base: '#d9ab72', dark: '#a06c3c', light: '#fbe0ae', slabs: '#e8c690', prints: true, pebbles: ['#b98656', 60] }),
+    jerichoPath: pathTexture(55, { base: '#d9ab72', dark: '#a06c3c', light: '#fbe0ae', cobbles: ['#e6c08a', '#d3a56e', '#c4905c', '#eccfa0'], pebbles: ['#b98656', 40] }),
     canaanPath: pathTexture(57, { base: '#dcb67c', dark: '#a87c46', light: '#fff0c8', slabs: '#eed8ac', petals: ['#f7a3c0', '#ffffff', '#f0607a', '#8cc45a'] }),
     fields: landTexture(58, { base: '#8fc254', dark: '#5c9438', light: '#cbe47e', grass: ['#6aa83c', '#9ad052', '#c0e070'], flowers: ['#ffffff', '#f7a3c0', '#ffd85a', '#f0523a'] }),
   }
@@ -305,6 +306,22 @@ const SHADOW_AHEAD = 48
 const PICKUP_TOP = 2.4
 const PICKUP_REACH = 1
 
+/** One of the four tiles of rolling land (`landAt`), flat along the track. */
+function hillyTile(k: number): BufferGeometry {
+  const g = new PlaneGeometry(170, TILE, 34, 8).rotateX(-Math.PI / 2)
+  const p = g.getAttribute('position')
+  const n = g.getAttribute('normal')
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i)
+    const s = k * TILE + TILE / 2 - p.getZ(i)
+    p.setY(i, landAt(x, s))
+    // From the land's own slope, so the tiles join without a seam in the light.
+    v.set(landAt(x - 0.5, s) - landAt(x + 0.5, s), 1, landAt(x, s + 0.5) - landAt(x, s - 0.5)).normalize()
+    n.setXYZ(i, v.x, v.y, v.z)
+  }
+  return g
+}
+
 /** Everything drawn, built once; `frame` steps the run and moves it all. */
 class ExodusWorld {
   readonly root = new Group()
@@ -320,6 +337,8 @@ class ExodusWorld {
   private flocks = new Map<string, [up: Model, down: Model]>()
   private tiles: { group: Group; road: Mesh; sand: Mesh; walls: Mesh[]; caps: Mesh[]; river: Mesh }[] = []
   private groundMat: Record<GroundName, Material>
+  /** The land beside the track: flat, and four tiles of hills that follow on from one another. */
+  private lands: BufferGeometry[]
   private shekels: InstancedMesh
   private lights: InstancedMesh
   private powerMeshes: Record<PowerKind, InstancedMesh>
@@ -370,7 +389,7 @@ class ExodusWorld {
   private time = 0
   /** The run the light was last set for. */
   private lit: Run | null = null
-  private chariots: { group: Group; wheels: Mesh[] }[] = []
+  private chariots: Chariots
 
   constructor(colors: RunnerColors) {
     const root = this.root
@@ -380,7 +399,7 @@ class ExodusWorld {
     const signs = this.signs
     const paint = plasterTexture()
     const propMat = toon({ map: paint })
-    // The few models that are not instanced (the gates, the chariots) have a material of their own, and their own
+    // The few models that are not instanced (the gates, the eagle) have a material of their own, and their own
     // one in the shadow pass: three keeps one shader per material and works it out again every time the same
     // material goes from an instanced mesh to a plain one, which would be several times a frame.
     const plainMat = toon({ map: paint })
@@ -416,6 +435,7 @@ class ExodusWorld {
     // Ground: a road and the sand round it per tile, a pool reused as the run goes on.
     const road = new PlaneGeometry(9.4, TILE, 1, 8).rotateX(-Math.PI / 2)
     const sand = new PlaneGeometry(170, TILE, 12, 8).rotateX(-Math.PI / 2)
+    this.lands = [sand, ...[0, 1, 2, 3].map(hillyTile)]
     const tex = groundTextures()
     const groundMat = {} as Record<GroundName, Material>
     const lands = new Set<GroundName>(Object.values(GROUND).map(([, land]) => land))
@@ -536,26 +556,9 @@ class ExodusWorld {
     bolt.visible = false
     root.add(bolt)
 
-    // Pharaoh's chariots, one each side, out of sight behind the camera until you stumble.
-    const wheelGeo = P.chariotWheel()
-    for (const seed of [800, 801]) {
-      const group = new Group()
-      const body = new Mesh(P.chariot(seed), plainMat)
-      body.castShadow = true
-      body.customDepthMaterial = plainDepth
-      group.add(body)
-      const wheels = P.CHARIOT_WHEELS.map(([x, y, z]) => {
-        const w = new Mesh(wheelGeo, plainMat)
-        w.position.set(x, y, z)
-        w.castShadow = true
-        w.customDepthMaterial = plainDepth
-        group.add(w)
-        return w
-      })
-      group.visible = false
-      root.add(group)
-      this.chariots.push({ group, wheels })
-    }
+    // Out of sight behind the camera until you stumble.
+    this.chariots = new Chariots(propMat)
+    root.add(this.chariots.root)
 
     // Light: a warm sun from behind the runner's shoulder, sky and sand bounce.
     const hemi = new HemisphereLight('#d6ecff', '#c99460', 1.1)
@@ -612,15 +615,14 @@ class ExodusWorld {
    * card is up (all at once it would hold up a phone for a second or two).
    */
   private shadeModels() {
-    const todo = [...this.models].filter(([name]) => !NO_SHADE.test(name))
+    const todo = [...[...this.models].filter(([name]) => !NO_SHADE.test(name)).map(([, m]) => m.mesh.geometry), ...this.chariots.shaded]
     const slice = () => {
       // Never during a run (Run was tapped at once): the rest waits for the next card.
       if (this.running) return void (this.shading = setTimeout(slice, 500))
       const until = performance.now() + 6
       do {
-        const next = todo.shift()
-        if (!next) return
-        const geo = next[1].mesh.geometry
+        const geo = todo.shift()
+        if (!geo) return
         bakeAo(geo, { ground: () => 0, reach: 1.8, samples: 5, strength: 0.5 })
         geo.getAttribute('color').needsUpdate = true
       } while (performance.now() < until)
@@ -692,12 +694,13 @@ class ExodusWorld {
     this.tiles.forEach((slot, i) => {
       slot.group.visible = slot.road.visible = slot.sand.visible = true
       slot.road.material = grounds[i % grounds.length]
+      slot.sand.geometry = this.lands[i % this.lands.length]
       for (const w of slot.walls) w.visible = true
       for (const c of slot.caps) c.visible = true
       slot.river.visible = true
     })
     this.gate.visible = true
-    for (const c of this.chariots) c.group.visible = true
+    this.chariots.root.visible = true
     for (const f of this.far.groups) f.group.visible = true
     this.eagle.visible = this.bolt.visible = true
     for (const s of this.scrolls) s.mesh.visible = true
@@ -850,7 +853,10 @@ class ExodusWorld {
       const ground = GROUND[tile.shore ? 'shore' : tile.biome]
       slot.road.material = this.groundMat[ground[0]]
       slot.sand.material = this.groundMat[ground[1]]
-      slot.road.visible = slot.sand.visible = !this.hidden(tile.s, 0)
+      const hilly = isHilly(tile.biome) && !tile.shore
+      slot.sand.geometry = this.lands[hilly ? 1 + (Math.round(tile.s / TILE) % 4) : 0]
+      slot.road.visible = !this.hidden(tile.s, 0)
+      slot.sand.visible = !this.hidden(tile.s, hilly ? LAND_TOP : 0)
       // The Red Sea stands on both sides; the Jordan heaped up on the left only (upstream).
       const sea = tile.biome === 'sea'
       const river = tile.biome === 'jordan'
@@ -958,19 +964,7 @@ class ExodusWorld {
     if (real > 0 && r.powers.cloud && Math.random() < 0.6) this.dust.emit(PUFF.cloud, p.x + (Math.random() - 0.5) * 1.8, p.y + Math.random() * 2.4, (Math.random() - 0.5) * 1.2, 0, 0.4)
     if (real > 0 && r.powers.manna && Math.random() < 0.5) this.sparks.emit(PUFF.manna, p.x + (Math.random() - 0.5) * 1.4, p.y + 0.4 + Math.random() * 1.8, Math.random() - 0.5, 0, 1)
 
-    // The chariots: closer the higher `chase`; past you once you are caught.
-    for (let i = 0; i < this.chariots.length; i++) {
-      const c = this.chariots[i]
-      const chase = r.chase
-      c.group.visible = chase > 0.03
-      if (!c.group.visible) continue
-      const side = i === 0 ? -1 : 1
-      // Right behind you, one each side of your back (a phone held upright sees little of the next lanes up close).
-      const z = 2.7 + i * 0.6 + (1 - Math.min(chase, 1)) * 10 - Math.max(0, chase - 1) * 5
-      c.group.position.set(Math.max(-3.9, Math.min(3.9, p.x + side * 1.35)), Math.abs(Math.sin(t * 9 + i * 1.7)) * 0.08, z)
-      c.group.rotation.z = Math.sin(t * 9 + i) * 0.015
-      for (const w of c.wheels) w.rotation.x -= (r.pace * dt) / 0.62
-    }
+    this.chariots.update(r, real, dt, t, this.dust)
 
     // The answer gates.
     const g = r.gate ?? r.lastGate

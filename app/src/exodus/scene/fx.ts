@@ -227,6 +227,9 @@ export class Halos {
             mv.z += 0.5;
             gl_PointSize = size * uScale / max(-mv.z, 1.0);
             gl_Position = projectionMatrix * mv;
+            // Its depth is taken well in front of it, or the ground before it would cut off its lower half in a straight line.
+            vec4 front = projectionMatrix * vec4(0.0, 0.0, min(mv.z + size * size * 0.2, -1.0), 1.0);
+            gl_Position.z = front.z / front.w * gl_Position.w;
             vTint = tint * smoothstep(170.0, 60.0, ahead);
           }
         `,

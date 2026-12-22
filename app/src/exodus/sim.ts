@@ -48,6 +48,19 @@ export function routeAt(s: number): Biome {
   return ROUTE[LOOP_FROM][0]
 }
 
+const HILLY: readonly Biome[] = ['elim', 'sinai', 'night', 'wilderness', 'jordan', 'jericho', 'canaan']
+/** The land beside the track rises and falls here (`landAt`); elsewhere it is town, river or sea bed. */
+export const isHilly = (b: Biome): boolean => HILLY.includes(b)
+/** No land is higher than this. */
+export const LAND_TOP = 6
+/** Height of the hilly land at `x` across the track and `s` along it: flat to 15 either side, the same every 80 along. */
+export function landAt(x: number, s: number): number {
+  const out = Math.min(1, Math.max(0, (Math.abs(x) - 15) / 22))
+  const a = (s / 80) * Math.PI * 2
+  const waves = 2.4 + 1.7 * Math.sin(a + x * 0.12) + 1.2 * Math.sin(a * 2 - x * 0.21 + 1) + 0.5 * Math.sin(a * 3 + x * 0.4)
+  return out * out * (3 - 2 * out) * Math.max(0, waves)
+}
+
 /** How many times the way has come round at `s`: 0 the first time through. */
 export const lapAt = (s: number): number => (s < ONCE ? 0 : 1 + Math.floor((s - ONCE) / LOOP))
 export type Lane = -1 | 0 | 1
@@ -893,10 +906,12 @@ export class Run {
     this.lastBiome = biome
     this.tiles.push(tile)
     this.nextTileAt += TILE
+    this.hilly = isHilly(biome) && !shore
     if (shore) this.shoreScenery(tile)
     else this.scenes[biome](tile)
   }
 
+  private hilly = false
   /** What stands beside the track in each place. */
   private scenes: Record<Biome, (t: Tile) => void> = {
     egypt: (t) => this.egyptScenery(t),
@@ -1054,6 +1069,11 @@ export class Run {
     if (r() < 0.5) this.put('riverRock' + Math.floor(r() * 2), t.s + r() * TILE, 4.9 + r(), { ry: r() * 6, scale: 0.4 })
     this.edging(t, ['tuft', 'tuft', 'fern', 'pebbles'], 6, 4.8)
     this.people(t, 1, 0.3)
+    // Up the far bank: more willows, flocks, green hills.
+    for (let i = 0; i < 2; i++) this.put('willow' + Math.floor(r() * 2), t.s + r() * TILE, 15 + r() * 16, { ry: r() * 6, scale: 1 + r() * 0.4 })
+    if (r() < 0.5) this.put('greenHill', t.s + r() * TILE, 40 + r() * 16, { ry: r() * 6 })
+    if (r() < 0.35) for (let i = 0; i < 4; i++) this.put('sheepOne', t.s + r() * TILE, 9 + r() * 6, { ry: r() * 6 })
+    this.edging(t, ['tuft', 'flowers', 'fern', 'flowers'], 6, 6, 13)
   }
 
   private jerichoScenery(t: Tile) {
@@ -1086,7 +1106,7 @@ export class Run {
   }
 
   private put(model: string, s: number, x: number, o: Partial<Thing> = {}) {
-    this.scenery.push({ model, s, x, y: 0, ry: 0, scale: 1, sink: 0, ...o })
+    this.scenery.push({ model, s, x, y: this.hilly ? landAt(x, s) * 0.92 : 0, ry: 0, scale: 1, sink: 0, ...o })
   }
 
   private egyptScenery(t: Tile) {
