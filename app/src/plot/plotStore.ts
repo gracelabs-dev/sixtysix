@@ -240,6 +240,8 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     return next
   }
 
+  /** Server time of the newest plot shown: a late, older answer never replaces it. */
+  let newest = 0
   /** Apply a server answer; returns it narrowed when ok. */
   function take<T>(res: Res<T>): (Res<T> & { ok: true }) | null {
     window.clearTimeout(slow)
@@ -252,7 +254,10 @@ export const usePlotStore = create<PlotStore>((set, get) => {
       seen = { ...res.plot.levels }
       saveSeen(seen)
     }
-    set({ plot: res.plot, home: res.home ?? get().home, offset: res.now - Date.now(), error: '', busy: false, seen })
+    if (res.now >= newest || !get().plot) {
+      newest = res.now
+      set({ plot: res.plot, home: res.home ?? get().home, offset: res.now - Date.now(), error: '', busy: false, seen })
+    } else set({ error: '', busy: false })
     adoptCoins(res.coins, res.rev)
     return res as Res<T> & { ok: true }
   }
