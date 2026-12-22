@@ -20,11 +20,11 @@ export function MarketScreen() {
   const goTo = useGameStore((s) => s.goTo)
   const coins = useGameStore((s) => s.player.coins)
   const account = useAccountStore((s) => s.account)
-  const { plot, busy, error, load, buy, sell, marketBack, say, now } = usePlotStore()
+  const { plot, busy, load, buy, sell, marketBack, say, now } = usePlotStore()
   const t = useT()
   const locale = useLocale((s) => s.locale)
   const [qty, setQty] = useState<number>(10)
-  const [bump, setBump] = useState<Material | null>(null)
+  const [bump, setBump] = useState<{ m: Material; n: number } | null>(null)
 
   useEffect(() => {
     void load()
@@ -32,8 +32,10 @@ export function MarketScreen() {
 
   const trade = async (m: Material, kind: 'buy' | 'sell') => {
     const ok = kind === 'buy' ? await buy(m, qty) : await sell(m, qty)
+    const failed = usePlotStore.getState().error
+    if (!ok && failed) say(tServer(failed))
     if (ok) {
-      setBump(m)
+      setBump((b) => ({ m, n: (b?.n ?? 0) + 1 }))
       say(tNow(kind === 'buy' ? 'market.bought' : 'market.sold', { amount: materialAmount(m, qty) }))
     }
   }
@@ -47,10 +49,6 @@ export function MarketScreen() {
           <strong>{t('market.hero')}</strong>
           <small>{t('market.heroSub')}</small>
         </div>
-        <span className="mk-purse">
-          <PaintedCoin size={22} />
-          <AnimatedNumber value={coins} />
-        </span>
       </div>
       {/* Finery for your character: bought in the look picker (looks/LookPicker.tsx). */}
       <button className="tab-banner mk-finery" onClick={() => openLookPicker('look')}>
@@ -62,15 +60,20 @@ export function MarketScreen() {
         </button>
       )}
       {account && (
-        <div className="seg-row mk-qty">
-          {AMOUNTS.map((a) => (
-            <button key={a} className={`seg-btn ${qty === a ? 'selected' : ''}`} onClick={() => setQty(a)}>
-              ×{a}
-            </button>
-          ))}
+        <div className="mk-bar">
+          <div className="seg-row mk-qty">
+            {AMOUNTS.map((a) => (
+              <button key={a} className={`seg-btn ${qty === a ? 'selected' : ''}`} onClick={() => setQty(a)}>
+                ×{a}
+              </button>
+            ))}
+          </div>
+          <span className="mk-purse">
+            <PaintedCoin size={22} />
+            <AnimatedNumber value={coins} duration={0.4} />
+          </span>
         </div>
       )}
-      {error && <p className="hp-error">{tServer(error)}</p>}
       <div className="mk-list">
         {MATERIALS.map((m, i) => {
           const info = MATERIAL_INFO[m]
@@ -85,11 +88,11 @@ export function MarketScreen() {
               <span className="mk-icon">{info.icon}</span>
               <span className="mk-name">
                 <strong>{materialName(m)}</strong>
-                <small>{t(`market.madeBy.${m}`)}</small>
-                {sellable(m) && sold > 0 && <small className="mk-flood">{t('market.flooded', { pct })}</small>}
+                {/* In place of the other line: an extra one would push the rows below down at the first sale. */}
+                {sellable(m) && sold > 0 ? <small className="mk-flood">{t('market.flooded', { pct })}</small> : <small>{t(`market.madeBy.${m}`)}</small>}
               </span>
               {account && (
-                <motion.span className="mk-have" key={`${m}-${have}`} animate={bump === m ? pulse : undefined}>
+                <motion.span className="mk-have" key={bump?.m === m ? bump.n : 0} animate={bump?.m === m ? pulse : undefined}>
                   {have.toLocaleString(locale)}
                 </motion.span>
               )}

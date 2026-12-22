@@ -504,7 +504,7 @@ export function plotStartDist(aspect: number): number {
 /** Where the first view looks: just in front of the house, like a farm game's opening view. */
 export const PLOT_START_Z = -8
 /** The camera's target stays in the yard and the fields (min, max corners in units). */
-export const PLOT_BOUNDS: [[number, number, number], [number, number, number]] = [[-(R - 8), -1, -(R - 12)], [R - 8, 6, R + 18]]
+export const PLOT_BOUNDS: [[number, number, number], [number, number, number]] = [[-(R - 8), -40, -(R - 12)], [R - 8, 60, R + 18]]
 /** The farthest out: the whole yard and a little round it. */
 export const plotMaxDist = (aspect: number) => Math.max(plotStartDist(aspect) * 1.1, fit(MAX_HALF, aspect))
 

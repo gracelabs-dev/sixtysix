@@ -96,6 +96,10 @@
 .hp-building small{ font: 800 13px/1 'Cinzel', serif; font-variant-numeric: tabular-nums; }
 .hp-next-level h4{ font: 900 16px/1.2 'Cinzel', serif; color: #6b1d0e; margin-bottom: 6px; }
 .hp-cost{ list-style: none; display: grid; gap: 4px; }
+/* A long bill in two columns: the button stays within reach. */
+.hp-cost:has(> :nth-child(5)){ grid-template-columns: 1fr 1fr; }
+.hp-cost:has(> :nth-child(5)) li{ gap: 6px; padding: 5px 7px; font-size: 12px; min-width: 0; }
+.hp-cost:has(> :nth-child(5)) .hp-cost-name{ min-width: 0; overflow-wrap: anywhere; hyphens: auto; }
 .hp-cost li{ display: flex; align-items: center; gap: 8px; padding: 5px 9px; border-radius: 8px; background: rgb(255 255 255 / 0.45); border: 1px solid #c9a24a; font: 700 13px/1 'Cinzel', serif; }
 .hp-cost-name{ flex: 1; }
 .hp-cost li.ok b{ color: #2f7a3a; }
@@ -147,8 +151,13 @@
 }
 .mk-hero strong{ display: block; font: 900 17px/1.15 'Cinzel Decorative', serif; color: #ffe08a; text-shadow: 0 2px 4px #000; }
 .mk-hero small{ display: block; margin-top: 3px; font: italic 600 12px/1.3 Georgia, serif; color: #f3e2bb; }
-.mk-purse{ display: flex; align-items: center; gap: 5px; padding: 5px 12px 5px 6px; border-radius: 999px; background: rgb(29 15 6 / 0.85); border: 2px solid #c9a24a; font: 900 16px/1 'Cinzel', serif; color: #ffe7a3; }
-.mk-qty{ display: flex; gap: 6px; margin-bottom: 8px; }
+.mk-purse{ min-width: 92px; justify-content: center; display: flex; align-items: center; gap: 5px; padding: 5px 12px 5px 6px; border-radius: 999px; background: rgb(29 15 6 / 0.85); border: 2px solid #c9a24a; font: 900 16px/1 'Cinzel', serif; color: #ffe7a3; }
+/* The amount and your purse stay in view while you go through the goods. */
+.tab-screen > .mk-bar{
+  position: sticky; top: 62px; z-index: 4; display: flex; align-items: center; gap: 10px; margin: 0 -4px 10px; padding: 6px; border-radius: 14px;
+  background: linear-gradient(#43240f, #2a160a); border: 2px solid #c9a24a; box-shadow: 0 6px 14px rgb(0 0 0 / 0.5);
+}
+.mk-qty{ flex: 1; display: flex; gap: 6px; margin: 0; }
 .mk-qty .seg-btn{ flex: 1; padding: 8px; border-radius: 10px; }
 .mk-list{ display: grid; gap: 8px; }
 .mk-row{
@@ -332,7 +341,7 @@ img.jr-plot-house{ width: 64px; height: 50px; object-fit: contain; filter: drop-
 .hp-scroll.xl .xs-haul i{ font-size: 42px; }
 .xl-names{ margin-bottom: 14px; font: 700 12px/1.3 Georgia, serif; color: #6b4120; }
 
-.mk-nosell{ align-self: center; font: 700 11px/1.2 'Cinzel', serif; color: #c9b48a; text-align: center; }
+.mk-nosell{ align-self: center; font: 700 11px/1.2 'Cinzel', serif; color: #6b4120; text-align: center; }
 .vs-glean{ grid-template-columns: 1fr; text-align: center; }
 .vs-glean small{ font: 600 12px/1.4 Georgia, serif; color: #f3e2bb; }
 /* The season as one line over the 3D homestead (its fields are in the scene). */
@@ -400,8 +409,11 @@ img.jr-plot-house{ width: 64px; height: 50px; object-fit: contain; filter: drop-
 /* The Temple and the city (screens/home/TempleSheet.tsx). */
 .tpl h4{ margin: 12px 0 4px; }
 .tpl-stage{ display: grid; gap: 4px; margin: 8px 0; }
-.tpl-give{ flex-wrap: wrap; gap: 8px; }
-.tpl-give select{ font: inherit; padding: 4px 6px; border-radius: 8px; max-width: 100%; }
+.tpl-give{ flex-wrap: wrap; gap: 10px; }
+.tpl-give .seg-row{ flex: 1; display: flex; gap: 6px; }
+.tpl-give .seg-btn{ flex: 1; }
+.tpl-give > .hp-btn{ width: 100%; min-height: 48px; font-size: 15px; }
+.tpl-give select{ min-height: 44px; padding: 4px 8px; border: 2px solid #c9a24a; border-radius: 10px; background: #fffaf0; color: #3b2412; font: 700 15px Georgia, serif; max-width: 100%; }
 .tpl-donors{ margin: 0; padding-left: 22px; display: grid; gap: 2px; }
 .tpl-donors li span{ display: inline-block; min-width: 50%; }
 /* Work in the city (screens/home/WorkSheet.tsx). */

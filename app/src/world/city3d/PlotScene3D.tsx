@@ -33,7 +33,7 @@ import { gfxTier, QUALITY } from './quality'
 import { CITY_SKY, setSky, skyDome, type SkyMesh } from './sky'
 import { groundMaterial } from './terrain'
 import { bushGeometry, FENCE_CORNERS, FENCE_PATHS, FIG_UNITS, grassTuftGeometry, NAMES_AT, placeYardGreens, placeYardWeeds, groundAt, groundGeometry, groundTexture, placeYardTrees, PLOT_BOUNDS, PLOT_MIN_DIST, PLOT_START_POLAR, PLOT_START_Z, plotMaxDist, plotStartDist, PX, R, SPOT_3D, TOWER, YARD_3D, YARD_PALMS, GROUND, yardPropsGeometry } from './plotSpace'
-import { configureRig, useDisposeOnUnmount } from './rig'
+import { configureRig, pivotSeat, useDisposeOnUnmount } from './rig'
 import { weedGeometry } from './houses'
 import { Geo, setInstances } from './geo'
 import { C } from './palette'
@@ -441,12 +441,14 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
 
   // ── Every frame: haze with the zoom, labels, compass, zoom limits, the finishing burst ──
   const v = useMemo(() => new Vector3(), [])
+  const seat = useMemo(() => pivotSeat(() => 0, { minDist: PLOT_MIN_DIST, maxDist, boundary: [new Vector3(...PLOT_BOUNDS[0]), new Vector3(...PLOT_BOUNDS[1])] }), [maxDist])
   const lastLimits = useRef('')
   const lastFar = useRef<boolean | null>(null)
   const o = useMemo(() => new Object3D(), [])
   useFrame((state) => {
     const c = controls.current
     if (!c) return
+    seat(c)
     const dist = c.distance
     const fog = scene.fog as Fog
     fog.near = dist + 35
