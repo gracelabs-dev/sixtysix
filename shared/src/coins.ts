@@ -56,6 +56,8 @@ export const EXODUS_REWARDS = {
   shekelCoins: 1,
   shekelEvery: [10, 15] as const,
   runCoinCap: 60,
+  /** All the words of a memory verse gathered. */
+  verseXp: 400,
 } as const
 
 /** David vs Goliath / Rebuild the Wall: shared result instead of a placement. */

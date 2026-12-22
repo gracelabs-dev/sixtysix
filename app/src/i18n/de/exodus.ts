@@ -3,7 +3,9 @@ export default {
   title: 'Exodus',
   question: 'Lies die Frage: Gleich erscheinen die Antworten über den Spuren.',
   /** Shown once, as the first row to duck under comes up. */
-  duck: 'Wisch nach unten zum Ducken!',
+  duck: 'Wisch nach unten zum Abrollen!',
+  /** Shown early in a run until they have sprinted once. */
+  boost: 'Halte den Finger gedrückt und sprinte!',
   ready: 'Bereit',
   distance: '{n} m',
   xp: '{n} XP',
@@ -14,7 +16,7 @@ export default {
     best: 'Deine Bestleistung: {n} m',
   },
   pause: { title: 'Pause', resume: 'Weiterlaufen', end: 'Lauf beenden', label: 'Pause' },
-  stats: { distance: 'Strecke', gates: 'Tore', earned: 'Verdient' },
+  stats: { distance: 'Strecke', gates: 'Tore', verses: 'Verse', earned: 'Verdient' },
   newBest: 'Neue Bestleistung!',
   capped: 'Mehr Münzen gibt es in einem Lauf nicht.',
   back: 'Zurück',
@@ -23,6 +25,9 @@ export default {
     manna: { name: 'Krug mit Manna', text: 'Lichter aus allen Spuren kommen zu dir' },
     cloud: { name: 'Wolkensäule', text: 'dein nächster Sturz wird dir erlassen' },
     staff: { name: 'Stab des Mose', text: 'der Weg vor dir wird frei' },
+    eagle: { name: 'Adlersflügel', text: 'sie tragen dich über alle Hindernisse' },
+    sandals: { name: 'Sandalen, die nie zerrissen', text: 'du springst viel höher' },
+    timbrel: { name: 'Mirjams Pauke', text: 'Lichter zählen doppelt' },
     shielded: 'Die Wolke hat dich aufgefangen!',
   },
   /** The "66" gates (exodus/books.ts). */

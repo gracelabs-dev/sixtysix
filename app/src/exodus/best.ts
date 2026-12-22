@@ -14,6 +14,24 @@ export function bestDistance(): number {
   }
 }
 
+const BOOST_KEY = 'sixtysix.exodusBoost.v1'
+
+/** Whether they have sprinted before (then the "hold to sprint" hint stays away). */
+export function knowsBoost(): boolean {
+  try {
+    return localStorage.getItem(BOOST_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+export function rememberBoost() {
+  try {
+    localStorage.setItem(BOOST_KEY, '1')
+  } catch {
+    // storage unavailable
+  }
+}
+
 const DAILY_KEY = 'sixtysix.exodusDaily.v1'
 
 /** Your best Daily Run today (`day` = the UTC date), on this device. */

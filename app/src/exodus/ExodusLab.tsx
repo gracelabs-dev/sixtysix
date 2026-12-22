@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { useLocale, useT } from '../i18n'
-import { RunController, type RunView } from './controller'
+import { RunController, type RunView, type VerseView } from './controller'
 import { ExodusRun } from './ExodusRun'
 import { loadGateQuestions } from './questions'
 import { DEFAULT_COLORS } from './scene/runner'
@@ -17,6 +17,8 @@ export function ExodusLab() {
   const locale = useLocale((s) => s.locale)
   const [ctl] = useState(() => new RunController())
   const [view, setView] = useState<RunView>({ phase: 'run', question: null, over: null })
+  const [verse, setVerse] = useState<VerseView | null>(null)
+  const [sprint, setSprint] = useState(false)
   const [auto, setAuto] = useState(true)
   const [immortal, setImmortal] = useState(true)
   const [pickWrong, setPickWrong] = useState(false)
@@ -24,7 +26,7 @@ export function ExodusLab() {
   const [biome, setBiome] = useState<Biome | null>(null)
 
   useEffect(() => {
-    ctl.bind(setView)
+    ctl.bind(setView, setVerse)
     Object.assign(window, { __exodus: ctl })
   }, [ctl])
 
@@ -33,8 +35,8 @@ export function ExodusLab() {
   }, [ctl, locale])
 
   useEffect(() => {
-    ctl.setOptions({ auto, pickWrong, autoAsk, immortal })
-  }, [ctl, auto, pickWrong, autoAsk, immortal])
+    ctl.setOptions({ auto, pickWrong, autoAsk, immortal, sprint })
+  }, [ctl, auto, pickWrong, autoAsk, immortal, sprint])
 
   // Follow the route, or stay in one place: route → egypt → sea → … → route.
   const switchBiome = () => {
@@ -46,7 +48,7 @@ export function ExodusLab() {
 
   const { over } = view
   return (
-    <ExodusRun ctl={ctl} view={view} colors={DEFAULT_COLORS}>
+    <ExodusRun ctl={ctl} view={view} verse={verse} colors={DEFAULT_COLORS}>
       {over && (
         <div className="ex-over" onPointerDown={(e) => e.stopPropagation()}>
           <h2>{t(over.by === 'wrongGate' ? 'exodus.over.wrongGate' : over.by === 'quit' ? 'exodus.over.quit' : 'exodus.over.caught')}</h2>
@@ -75,6 +77,9 @@ export function ExodusLab() {
         </button>
         <label>
           <input type="checkbox" checked={auto} onChange={(e) => setAuto(e.target.checked)} /> autopilot
+        </label>
+        <label>
+          <input type="checkbox" checked={sprint} onChange={(e) => setSprint(e.target.checked)} /> sprint
         </label>
         <label>
           <input type="checkbox" checked={pickWrong} onChange={(e) => setPickWrong(e.target.checked)} /> wrong gate

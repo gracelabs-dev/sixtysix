@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { RunController, type RunResult, type RunView } from '../../exodus/controller'
+import { RunController, type RunResult, type RunView, type VerseView } from '../../exodus/controller'
 import { ExodusRun } from '../../exodus/ExodusRun'
 import { bestDistance, dailyBest, recordDaily, recordRun } from '../../exodus/best'
 import { dailyKey, submitRun } from '../../exodus/scoresApi'
@@ -47,6 +47,7 @@ export function ExodusScreen() {
     return c
   })
   const [view, setView] = useState<RunView>({ phase: 'run', question: null, over: null })
+  const [gathered, setGathered] = useState<VerseView | null>(null)
   const [stage, setStage] = useState<'start' | 'running' | 'paused' | 'over'>('start')
   const [loaded, setLoaded] = useState(false)
   const [result, setResult] = useState<(RunResult & { newBest: boolean }) | null>(null)
@@ -73,7 +74,7 @@ export function ExodusScreen() {
         if (r.daily) setTodayBest(dailyBest(r.daily))
         void submitRun({ distance: r.distance, seconds: r.seconds, daily: r.daily })
       }
-    })
+    }, setGathered)
     if (import.meta.env.DEV) Object.assign(window, { __exodus: ctl })
   }, [ctl])
 
@@ -161,6 +162,7 @@ export function ExodusScreen() {
     <ExodusRun
       ctl={ctl}
       view={view}
+      verse={gathered}
       colors={colors}
       dim={stage !== 'running'}
       lead={
@@ -231,6 +233,10 @@ export function ExodusScreen() {
                 <span>
                   <small>{t('exodus.stats.gates')}</small>
                   <b>{result.gates}</b>
+                </span>
+                <span>
+                  <small>{t('exodus.stats.verses')}</small>
+                  <b>{result.verses}</b>
                 </span>
                 <span>
                   <small>{t('exodus.stats.earned')}</small>

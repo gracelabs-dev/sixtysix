@@ -8,6 +8,9 @@
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
+  /* (A finger is held down to sprint: no callout, no grey flash.) */
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
   font-family: Georgia, 'Times New Roman', serif;
 }
 
@@ -559,7 +562,7 @@
 }
 .ex-stats {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, 1fr);
   gap: 8px;
   margin: 6px 0 8px;
 }
@@ -725,4 +728,113 @@
   text-transform: uppercase;
   color: #3f8fb8;
   font-weight: 700;
+}
+
+/* "Hold to sprint": a ring that fills instead of the arrow, above the duck hint's place. */
+.ex-hint-boost {
+  bottom: 9%;
+}
+.ex-hint-boost::before {
+  left: 16px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid #c9902e;
+  border-radius: 50%;
+  transform: translateY(-50%);
+  animation: ex-press 1.2s ease-in-out infinite;
+}
+@keyframes ex-press {
+  40%,
+  80% {
+    transform: translateY(-50%) scale(0.72);
+    background: #e7b63e;
+  }
+}
+
+/* The memory verse: five small tiles that fill as its scrolls are gathered; whole, the verse on parchment. */
+.ex-verses {
+  position: absolute;
+  top: calc(max(12px, env(safe-area-inset-top)) + 46px);
+  left: 12px;
+  right: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  pointer-events: none;
+}
+.ex-verses span {
+  min-width: 26px;
+  height: 8px;
+  border-radius: 999px;
+  background: rgba(54, 32, 14, 0.45);
+  box-shadow: inset 0 0 0 1.5px rgba(240, 196, 90, 0.5);
+}
+.ex-verses span.got {
+  height: auto;
+  padding: 3px 8px;
+  border-radius: 7px;
+  background: rgba(250, 238, 210, 0.93);
+  color: #3a210e;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.2;
+  box-shadow: inset 0 0 0 1.5px #d9a43a;
+  animation: ex-word 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.5);
+}
+.ex-verses em {
+  font-size: 12px;
+  color: #fff4dc;
+  text-shadow: 0 1px 3px rgba(30, 12, 0, 0.9);
+}
+.ex-verses.whole {
+  left: 50%;
+  right: auto;
+  width: max-content;
+  max-width: calc(100% - 28px);
+  transform: translateX(-50%);
+  padding: 12px 16px;
+  gap: 2px 5px;
+  border-radius: 12px;
+  background: #f4e4bc;
+  box-shadow:
+    0 0 0 2px #c9902e,
+    0 0 0 5px #5c3a1e,
+    0 0 34px 8px rgba(255, 214, 110, 0.55);
+  animation: ex-whole 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+}
+.ex-verses.whole span.got {
+  padding: 0;
+  background: none;
+  box-shadow: none;
+  font-size: 17px;
+  animation: none;
+}
+.ex-verses.whole em {
+  flex-basis: 100%;
+  text-align: center;
+  color: #7a5530;
+  text-shadow: none;
+  font-size: 14px;
+}
+@keyframes ex-word {
+  from {
+    transform: scale(0.4);
+    opacity: 0;
+  }
+}
+@keyframes ex-whole {
+  from {
+    transform: translateX(-50%) scale(0.8);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ex-hint-boost::before,
+  .ex-verses,
+  .ex-verses.whole,
+  .ex-verses span.got {
+    animation: none;
+  }
 }

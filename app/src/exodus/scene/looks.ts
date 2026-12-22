@@ -1,10 +1,10 @@
 import { parseLook, type CharacterId, type SkinTone } from '@sixtysix/shared'
-import type { RunnerColors } from './runner'
+import type { RunnerColors } from './body'
 
 /**
  * The runner dressed as your look: a cloak and trim per character (roughly
  * the colours of their painted portrait, Joseph's in red and blue for his
- * coat), and the hands and face in your skin tone.
+ * coat), what they wear on the head, hair and beard, and your skin tone.
  */
 
 const CLOAKS: Record<CharacterId, [cloak: string, trim: string]> = {
@@ -34,10 +34,43 @@ const CLOAKS: Record<CharacterId, [cloak: string, trim: string]> = {
   priscilla: ['#3a7a6a', '#c46a4a'],
 }
 
+const DARK = '#2e1c14'
+const BROWN = '#5a3722'
+const GREY = '#c9c2b6'
+
+/** Head covering, beard and hair. */
+const HEADS: Record<CharacterId, [NonNullable<RunnerColors['head']>, NonNullable<RunnerColors['beard']>, string]> = {
+  david: ['curls', 'none', '#7a3f22'],
+  moses: ['cloth', 'long', GREY],
+  esther: ['veil', 'none', DARK],
+  ruth: ['veil', 'none', BROWN],
+  abraham: ['cloth', 'long', GREY],
+  sarah: ['veil', 'none', GREY],
+  noah: ['cloth', 'long', GREY],
+  rebekah: ['veil', 'none', DARK],
+  joseph: ['curls', 'none', DARK],
+  miriam: ['veil', 'none', BROWN],
+  deborah: ['veil', 'none', DARK],
+  gideon: ['curls', 'short', DARK],
+  hannah: ['veil', 'none', BROWN],
+  samuel: ['curls', 'none', BROWN],
+  elijah: ['cloth', 'long', BROWN],
+  naomi: ['veil', 'none', GREY],
+  daniel: ['curls', 'short', DARK],
+  mary: ['veil', 'none', BROWN],
+  peter: ['curls', 'short', '#6a4a34'],
+  john: ['curls', 'none', '#6e4526'],
+  martha: ['veil', 'none', BROWN],
+  lydia: ['veil', 'none', DARK],
+  paul: ['cloth', 'short', DARK],
+  priscilla: ['veil', 'none', DARK],
+}
+
 const SKIN: Record<SkinTone, string> = { light: '#f2c8a6', olive: '#c98e62', dark: '#7a4a2e' }
 
 export function runnerColors(look: string): RunnerColors {
   const { base, tone } = parseLook(look)
   const [cloak, trim] = CLOAKS[base]
-  return { cloak, trim, skin: SKIN[tone] }
+  const [head, beard, hair] = HEADS[base]
+  return { cloak, trim, skin: SKIN[tone], head, beard, hair }
 }

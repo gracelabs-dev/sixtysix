@@ -1,3 +1,4 @@
+import { bend, FLAT_Z } from './curve'
 import { AdditiveBlending, BufferAttribute, BufferGeometry, Color, NormalBlending, Points, ShaderMaterial, type Texture } from 'three'
 
 /**
@@ -18,6 +19,9 @@ const vertex = /* glsl */ `
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
     gl_PointSize = size * uScale / -mv.z;
     gl_Position = projectionMatrix * mv;
+    // In depth as near as its lower edge, or the ground cuts the puff off in a straight line.
+    vec4 near = projectionMatrix * vec4(mv.xy, min(mv.z + size * 1.3, -0.3), 1.0);
+    gl_Position.z = near.z / near.w * gl_Position.w;
     vAlpha = alpha;
     vTint = tint;
   }
@@ -177,3 +181,101 @@ export class Particles {
 }
 
 const WHITE = new Color(1, 1, 1)
+
+/**
+ * Soft halos: round lights, shekels, power-ups, flames and lit tents. All in
+ * one draw call of additive points, written afresh every frame (`add`
+ * between `begin` and `end`), bent with the curved world. They stand in for
+ * a bloom pass, at the cost of a few hundred small sprites.
+ */
+export class Halos {
+  readonly points: Points
+  private pos: Float32Array
+  private size: Float32Array
+  private tint: Float32Array
+  private attributes: BufferAttribute[]
+  private n = 0
+  private cap: number
+
+  constructor(map: Texture, cap: number) {
+    this.cap = cap
+    const g = new BufferGeometry()
+    this.pos = new Float32Array(cap * 3)
+    this.size = new Float32Array(cap)
+    this.tint = new Float32Array(cap * 3)
+    this.attributes = [new BufferAttribute(this.pos, 3), new BufferAttribute(this.size, 1), new BufferAttribute(this.tint, 3)]
+    g.setAttribute('position', this.attributes[0])
+    g.setAttribute('size', this.attributes[1])
+    g.setAttribute('tint', this.attributes[2])
+    g.setDrawRange(0, 0)
+    this.points = new Points(
+      g,
+      new ShaderMaterial({
+        uniforms: { uMap: { value: map }, uScale: { value: 600 }, uBendDown: bend.down, uBendSide: bend.side },
+        vertexShader: /* glsl */ `
+          attribute float size;
+          attribute vec3 tint;
+          varying vec3 vTint;
+          uniform float uScale; uniform float uBendDown; uniform float uBendSide;
+          void main() {
+            vec4 wp = modelMatrix * vec4(position, 1.0);
+            float ahead = max(${FLAT_Z.toFixed(1)} - wp.z, 0.0);
+            wp.y -= uBendDown * ahead * ahead;
+            wp.x += uBendSide * ahead * ahead;
+            vec4 mv = viewMatrix * wp;
+            // A touch nearer than what it belongs to, so that doesn't cut it in half.
+            mv.z += 0.5;
+            gl_PointSize = size * uScale / max(-mv.z, 1.0);
+            gl_Position = projectionMatrix * mv;
+            vTint = tint * smoothstep(170.0, 60.0, ahead);
+          }
+        `,
+        fragmentShader: /* glsl */ `
+          uniform sampler2D uMap;
+          varying vec3 vTint;
+          void main() {
+            float a = texture2D(uMap, gl_PointCoord).a;
+            gl_FragColor = vec4(vTint * a * a, 1.0);
+            #include <colorspace_fragment>
+          }
+        `,
+        transparent: true,
+        depthWrite: false,
+        blending: AdditiveBlending,
+      }),
+    )
+    this.points.frustumCulled = false
+  }
+
+  setScale(px: number) {
+    ;(this.points.material as ShaderMaterial).uniforms.uScale.value = px
+  }
+
+  begin() {
+    this.n = 0
+  }
+
+  /** `k`: how bright. */
+  add(x: number, y: number, z: number, size: number, color: Color, k = 1) {
+    if (this.n >= this.cap) return
+    const i = this.n++
+    this.pos[i * 3] = x
+    this.pos[i * 3 + 1] = y
+    this.pos[i * 3 + 2] = z
+    this.size[i] = size
+    this.tint[i * 3] = color.r * k
+    this.tint[i * 3 + 1] = color.g * k
+    this.tint[i * 3 + 2] = color.b * k
+  }
+
+  end() {
+    this.points.visible = this.n > 0
+    this.points.geometry.setDrawRange(0, this.n)
+    if (this.n > 0) for (const a of this.attributes) a.needsUpdate = true
+  }
+
+  dispose() {
+    this.points.geometry.dispose()
+    ;(this.points.material as ShaderMaterial).dispose()
+  }
+}

@@ -4,10 +4,20 @@ import { NoToneMapping, PCFShadowMap } from 'three'
 import { useT } from '../i18n'
 import { DevStats } from '../world/city3d/DevStats'
 import { maxDpr } from '../world/city3d/rig'
-import type { RunController, RunView } from './controller'
+import type { RunController, RunView, VerseView } from './controller'
 import { ExodusScene } from './scene/ExodusScene'
 import type { RunnerColors } from './scene/runner'
+import type { TimedPower } from './sim'
 import '../theme/exodus.css'
+
+/** The powers that last, with their pills' pictures. */
+const POWER_ICONS: readonly [TimedPower, string][] = [
+  ['manna', '🏺'],
+  ['cloud', '☁️'],
+  ['eagle', '🦅'],
+  ['sandals', '👡'],
+  ['timbrel', '🪘'],
+]
 
 /** Where the track runs off to on screen (%), which the speed lines point away from. */
 const VANISH = { x: 50, y: 40 }
@@ -25,17 +35,24 @@ const STREAKS: readonly [x: number, y: number, seconds: number, delay: number][]
 
 /**
  * A run on screen: the 3D scene, the top bar (distance, coins, XP,
- * multiplier), the question scroll in slow motion, the answers over the
- * lanes, the one-time duck hint and the flyers. The game screen and the lab
+ * multiplier), the verse being gathered, the question scroll in slow motion, the answers over the
+ * lanes, the one-time duck and sprint hints and the flyers. The game screen and the lab
  * add their own cards (`children`) and a button in the top bar (`lead`).
  */
-export function ExodusRun({ ctl, view, colors, lead, dim = false, children }: { ctl: RunController; view: RunView; colors: RunnerColors; lead?: ReactNode; dim?: boolean; children?: ReactNode }) {
+export function ExodusRun({ ctl, view, verse, colors, lead, dim = false, children }: { ctl: RunController; view: RunView; verse: VerseView | null; colors: RunnerColors; lead?: ReactNode; dim?: boolean; children?: ReactNode }) {
   const t = useT()
   // The screen's shape, for the speed lines' angles (as it was when the run opened: near enough after a turn of the phone).
   const [aspect] = useState(() => window.innerWidth / Math.max(1, window.innerHeight))
   useEffect(() => {
     window.addEventListener('keydown', ctl.key)
-    return () => window.removeEventListener('keydown', ctl.key)
+    window.addEventListener('keyup', ctl.keyUp)
+    window.addEventListener('blur', ctl.release)
+    return () => {
+      window.removeEventListener('keydown', ctl.key)
+      window.removeEventListener('keyup', ctl.keyUp)
+      window.removeEventListener('blur', ctl.release)
+      ctl.release()
+    }
   }, [ctl])
 
   const { phase, question } = view
@@ -43,7 +60,7 @@ export function ExodusRun({ ctl, view, colors, lead, dim = false, children }: { 
   const approaching = (phase === 'speedup' || phase === 'gates') && question
 
   return (
-    <div className={`ex-root${phase === 'read' ? ' is-reading' : phase === 'warn' ? ' is-warned' : ''}`} onPointerDown={ctl.down} onPointerMove={ctl.move} onPointerUp={ctl.up}>
+    <div className={`ex-root${phase === 'read' ? ' is-reading' : phase === 'warn' ? ' is-warned' : ''}`} onPointerDown={ctl.down} onPointerMove={ctl.move} onPointerUp={ctl.up} onPointerCancel={ctl.cancel} onContextMenu={(e) => e.preventDefault()}>
       <Canvas
         className="ex-canvas"
         shadows={{ type: PCFShadowMap }}
@@ -76,6 +93,17 @@ export function ExodusRun({ ctl, view, colors, lead, dim = false, children }: { 
         </span>
       </div>
 
+      {verse && !question && !dim && !view.over && (
+        <div className={`ex-verses${verse.whole ? ' whole' : ''}`} role={verse.whole ? 'status' : undefined}>
+          {verse.words.map((w, i) => (
+            <span key={i} className={i < verse.got ? 'got' : ''}>
+              {i < verse.got ? w : ''}
+            </span>
+          ))}
+          {(verse.whole || verse.got > 0) && <em>{verse.ref}</em>}
+        </div>
+      )}
+
       {approaching && (
         <>
           <div className="ex-strip">{question.text}</div>
@@ -88,12 +116,12 @@ export function ExodusRun({ ctl, view, colors, lead, dim = false, children }: { 
       )}
 
       <div className="ex-powers" aria-hidden="true">
-        <span className="ex-power" ref={ctl.el('manna')}>
-          🏺<i />
-        </span>
-        <span className="ex-power" ref={ctl.el('cloud')}>
-          ☁️<i />
-        </span>
+        {POWER_ICONS.map(([kind, icon]) => (
+          <span key={kind} className="ex-power" ref={ctl.el(kind)}>
+            {icon}
+            <i />
+          </span>
+        ))}
       </div>
       <div className="ex-toast" ref={ctl.el('toast')} role="status" />
 
@@ -101,6 +129,9 @@ export function ExodusRun({ ctl, view, colors, lead, dim = false, children }: { 
 
       <div className="ex-hint-duck" ref={ctl.el('hint')}>
         {t('exodus.duck')}
+      </div>
+      <div className="ex-hint-duck ex-hint-boost" ref={ctl.el('boostHint')}>
+        {t('exodus.boost')}
       </div>
 
       <div className={`ex-veil${reading || view.over || dim ? ' on' : ''}`} />

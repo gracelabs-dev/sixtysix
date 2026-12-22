@@ -1,5 +1,5 @@
 import { Color, DoubleSide, ShaderMaterial } from 'three'
-import { bend } from './curve'
+import { air, bend, FLAT_Z } from './curve'
 
 /**
  * The parted sea's walls of water (Exodus 14:22): deep blue at the foot,
@@ -14,6 +14,9 @@ export const WALL_H = 15
 export const seaUniforms = {
   uTime: { value: 0 },
   uDist: { value: 0 },
+  /** The place's haze, and how much of the day's light falls on the water. */
+  uFog: { value: new Color('#f6d7a4') },
+  uLit: { value: new Color('#ffffff') },
 }
 
 export function waterMaterial(): ShaderMaterial {
@@ -29,7 +32,8 @@ export function waterMaterial(): ShaderMaterial {
       uDeep: { value: new Color('#0a3566') },
       uMid: { value: new Color('#1782ad') },
       uTop: { value: new Color('#6fe3dc') },
-      uFog: { value: new Color('#f6d7a4') },
+      uFog: seaUniforms.uFog,
+      uLit: seaUniforms.uLit,
     },
     vertexShader: /* glsl */ `
       uniform float uTime;
@@ -57,6 +61,7 @@ export function waterMaterial(): ShaderMaterial {
       uniform vec3 uMid;
       uniform vec3 uTop;
       uniform vec3 uFog;
+      uniform vec3 uLit;
       varying vec3 vW;
       varying float vAhead;
       const float H = ${WALL_H.toFixed(1)};
@@ -113,10 +118,68 @@ export function waterMaterial(): ShaderMaterial {
         foot = max(foot, smoothstep(0.32, 0.12, vW.y));
         float foam = max(crest, foot);
         col = mix(col, vec3(0.93, 0.98, 1.0), foam);
+        col *= uLit;
         // Haze far ahead, like the scene's fog.
-        float fog = smoothstep(90.0, 230.0, vAhead);
+        float fog = smoothstep(70.0, 200.0, vAhead);
         col = mix(col, uFog, fog * 0.85);
         gl_FragColor = vec4(col, max(mix(0.88, 0.97, h), foam));
+        #include <colorspace_fragment>
+      }
+    `,
+  })
+}
+
+/**
+ * Water lying flat beside the track (the Nile, the pools of Elim): the sky's
+ * colour, little waves that glint towards the sun, and a lapping edge of foam
+ * along the bank (the plane's near side, uv.x = 0). Bent like everything else.
+ */
+export function flatWaterMaterial(): ShaderMaterial {
+  return new ShaderMaterial({
+    transparent: true,
+    fog: false,
+    uniforms: {
+      uTime: seaUniforms.uTime,
+      uDist: seaUniforms.uDist,
+      uBendDown: bend.down,
+      uBendSide: bend.side,
+      uFog: seaUniforms.uFog,
+      uLit: seaUniforms.uLit,
+      uGlow: air.glow,
+      uDeep: { value: new Color('#0f6f8c') },
+      uPale: { value: new Color('#4fc3c4') },
+    },
+    vertexShader: /* glsl */ `
+      uniform float uDist; uniform float uBendDown; uniform float uBendSide;
+      varying vec2 vW; varying float vAhead; varying vec2 vUv2;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vW = vec2(wp.x, uDist - wp.z);
+        vUv2 = uv;
+        float ahead = max(${FLAT_Z.toFixed(1)} - wp.z, 0.0);
+        vAhead = ahead;
+        wp.y -= uBendDown * ahead * ahead;
+        wp.x += uBendSide * ahead * ahead;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: /* glsl */ `
+      uniform float uTime; uniform vec3 uFog; uniform vec3 uLit; uniform vec3 uGlow; uniform vec3 uDeep; uniform vec3 uPale;
+      varying vec2 vW; varying float vAhead; varying vec2 vUv2;
+      void main() {
+        // How far out from the bank, whose line wanders.
+        float out_ = (vUv2.x * 60.0) - 0.9 - sin(vW.y * 0.6) * 0.4 - sin(vW.y * 1.7 + 1.0) * 0.18;
+        vec3 col = mix(uPale, uDeep, smoothstep(0.0, 9.0, out_));
+        float w1 = sin(vW.y * 1.3 + sin(vW.x * 0.7 + uTime * 0.8) * 1.5 + uTime * 1.1);
+        float w2 = sin(vW.x * 1.9 - uTime * 0.9 + sin(vW.y * 0.8) * 1.4);
+        col += vec3(0.16, 0.22, 0.22) * smoothstep(0.45, 1.0, w1 * w2);
+        col *= uLit;
+        float glint = smoothstep(0.86, 1.0, sin(vW.y * 3.1 + uTime * 1.6 + sin(vW.x * 2.3) * 2.0) * sin(vW.x * 2.7 - uTime * 1.2));
+        col += uGlow * glint * 0.55;
+        float lap = out_ - 0.25 - sin(uTime * 1.1 + vW.y * 0.35) * 0.2;
+        col = mix(col, vec3(0.95, 1.0, 0.98) * uLit, smoothstep(0.42, 0.1, abs(lap)) * 0.75);
+        col = mix(col, uFog, smoothstep(45.0, 190.0, vAhead) * 0.8);
+        gl_FragColor = vec4(col, smoothstep(-0.05, 0.35, out_) * 0.94);
         #include <colorspace_fragment>
       }
     `,
