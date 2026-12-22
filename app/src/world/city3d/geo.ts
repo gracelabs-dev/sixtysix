@@ -81,6 +81,19 @@ export class Geo {
     return this
   }
 
+  /** Adds a shape whose vertex colours are light and shade (1 = as is), in one colour. */
+  addShaded(g: BufferGeometry, m: Matrix4, color: ColorRepresentation, jitter = 0.06): this {
+    const at = this.col.length
+    this.addColored(g, m, 1 + (this.rand() * 2 - 1) * jitter)
+    tmpColor.set(color)
+    for (let i = at; i < this.col.length; i += 3) {
+      this.col[i] *= tmpColor.r
+      this.col[i + 1] *= tmpColor.g
+      this.col[i + 2] *= tmpColor.b
+    }
+    return this
+  }
+
   /** A box by its bottom centre (x, y, z) and size; rotations about its centre. */
   box(x: number, y: number, z: number, w: number, h: number, d: number, color: ColorRepresentation, o: PartOpts = {}): this {
     const g = BOX

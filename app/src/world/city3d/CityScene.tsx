@@ -51,6 +51,7 @@ import { wallHides } from './view'
 import { CONTACT_INNER, contactTexture, glowTexture, groundDetailTexture, plasterTexture, releaseAfterUpload, signTexture, stoneTexture } from './textures'
 import { Townsfolk3D } from './Townsfolk3D'
 import { cypressGeometry, oliveGeometry, placeTrees } from './trees'
+import { CityFx } from './CityFx'
 
 /**
  * The 3D city inside the <Canvas>: terrain, the static city (wall, Temple
@@ -649,6 +650,7 @@ export function CityScene({ residents, me, found, labels, bridge, start, still, 
       <mesh geometry={city.stone} material={statics.stoneMat} castShadow receiveShadow />
       <mesh geometry={city.plain} material={statics.plainMat} castShadow receiveShadow />
       <PoolWater water={city.water} still={still} bridge={bridge} />
+      <CityFx bridge={bridge} still={still} light={period === 'night' ? 0.3 : 0.96} />
 
       {houseGeo.map((g, i) => (
         <instancedMesh

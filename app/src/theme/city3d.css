@@ -67,6 +67,15 @@
   font: 900 13px/1.2 'Cinzel', serif; text-shadow: 0 1px 1px #000; box-shadow: 0 2px 4px rgb(0 0 0 / 0.4);
 }
 .p3-ribbon.new{ background: #b3262b; }
+/* What was just collected flies up from its building and fades. */
+.p3-gain{
+  position: absolute; left: 0; bottom: 100%; z-index: 2; white-space: nowrap; pointer-events: none; color: #ffe9a8;
+  font: 900 22px/1 'Cinzel', serif; text-shadow: 0 0 2px #3a1f08, 0 2px 3px #3a1f08, 0 0 10px rgb(255 190 60 / 0.7);
+  animation: p3-gain 1.5s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+@keyframes p3-gain{ 0%{ opacity: 0; transform: translate(-50%, 24px) scale(0.6); } 18%{ opacity: 1; transform: translate(-50%, -6px) scale(1.15); } 70%{ opacity: 1; } 100%{ opacity: 0; transform: translate(-50%, -62px) scale(1); } }
+@media (prefers-reduced-motion: reduce){ .p3-gain{ animation-name: p3-gain-fade; } }
+@keyframes p3-gain-fade{ 0%, 100%{ opacity: 0; transform: translate(-50%, 0); } 20%, 70%{ opacity: 1; transform: translate(-50%, 0); } }
 /* A carrier's gift sign, over the head (placed by Townsfolk3D). */
 .p3-badges{ z-index: 3; }
 .p3-badge{ position: absolute; left: 0; top: 0; width: 0; height: 0; will-change: transform; }

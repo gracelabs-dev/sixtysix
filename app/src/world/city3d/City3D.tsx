@@ -170,9 +170,15 @@ export default function City3D({ residents, me, onLandmark, onPlace, onResident,
     }
   }
 
+  const tapLandmark = (id: LandmarkId) => {
+    // The Temple's doves fly up (CityFx.tsx).
+    if (id === 'temple') bridge.rouse?.()
+    onLandmark(id)
+  }
+
   const tapLabel = (id: string) => {
     const [kind, key] = [id.slice(0, 1), id.slice(2)]
-    if (kind === 'l') onLandmark(key as LandmarkId)
+    if (kind === 'l') tapLandmark(key as LandmarkId)
     else if (kind === 'p') onPlace?.(key as HuntPlace)
     else if (kind === 'f') tapLot(Number(key))
     else {
@@ -195,7 +201,7 @@ export default function City3D({ residents, me, onLandmark, onPlace, onResident,
     // 3. A house, a plot or a landmark.
     const hit = bridge.pickScene?.(x, y)
     if (!hit) return
-    if (hit.kind === 'landmark') onLandmark(hit.id as LandmarkId)
+    if (hit.kind === 'landmark') tapLandmark(hit.id as LandmarkId)
     else if (hit.kind === 'place') onPlace?.(hit.id as HuntPlace)
     else if (hit.kind === 'lot') tapLot(hit.n)
   })

@@ -1,7 +1,9 @@
 import { BufferGeometry, Color, Matrix4, Quaternion, Vector3 } from 'three'
 import { Geo } from './geo'
+import { blob } from './models'
 import { C } from './palette'
 import { landmarkRects, OPEN_LOTS, PLAZA, rectDist, wallRects, type Rect } from './plan'
+import { drawPalm, leafy, loft } from './shapes'
 import { GROUND, HALF, heightAt, rng, wallSpace } from './space'
 import { streetClearance } from './streets'
 
@@ -13,19 +15,34 @@ import { streetClearance } from './streets'
  * Temple Mount plaza, the wall or a landmark (the layout check tests it).
  */
 
-export function oliveGeometry(): BufferGeometry {
+export function oliveGeometry(rich = false): BufferGeometry {
   const g = new Geo(rng(21))
-  g.cyl(0, -0.5, 0, 0.22, 0.34, 2.2, C.trunk, 4)
-  g.cyl(0.2, 1.5, 0.1, 1.5, 1.7, 1.3, C.olive, 6)
-  g.cone(0.1, 2.8, 0, 1.4, 1.0, C.olive, 6)
+  if (!rich) {
+    g.cyl(0, -0.5, 0, 0.2, 0.36, 2.3, C.trunk, 4)
+    blob(g, -0.45, 2.05, 0.2, 1.3, 0.95, 1.25, C.olive, 1)
+    blob(g, 0.6, 2.1, -0.35, 1.15, 0.9, 1.2, '#84915a', 2)
+    blob(g, 0.1, 2.75, 0.05, 1.15, 0.85, 1.1, '#a0ac74', 3)
+    return g.build(3)
+  }
+  const bark = '#7d6347'
+  loft(g, [[0.1, -0.5, 0, 0.55, 0.5], [0, 0.35, 0, 0.3, 0.3], [-0.12, 1, 0.05, 0.25, 0.24], [-0.6, 1.9, 0.1, 0.11, 0.11]], bark, { sides: 7 })
+  loft(g, [[-0.08, 0.85, 0, 0.2, 0.2], [0.65, 1.9, -0.2, 0.1, 0.1]], bark, { sides: 6 })
+  const crown: [number, number, number, number, string][] = [[-0.85, 2.05, 0.3, 1, C.olive], [0.85, 2.1, -0.4, 1.02, '#84915a'], [0.15, 1.95, 0.85, 0.92, '#97a368'], [-0.15, 2.1, -0.85, 0.9, '#7f8c55'], [0, 2.8, 0, 1.15, '#a6b27a']]
+  crown.forEach(([x, y, z, r, c], i) => leafy(g, x, y, z, r, r * 0.74, r, c, 1, i === 4 ? 1 : 0))
   return g.build(3)
 }
 
 export function cypressGeometry(): BufferGeometry {
   const g = new Geo(rng(23))
   g.cyl(0, -0.5, 0, 0.18, 0.22, 1.4, C.trunk, 4)
-  g.cone(0, 0.6, 0, 1.0, 6.2, C.cypress, 6)
-  g.cone(0, 2.4, 0, 0.75, 5.4, '#5a7a3f', 6)
+  loft(g, [[0, 0.45, 0, 0.35, 0.35], [0.04, 1.3, 0, 0.95, 0.95], [-0.05, 3.2, 0.04, 0.92, 0.92], [0.05, 5.4, 0, 0.58, 0.58], [0, 7.7, 0, 0.05, 0.05]], ['#3f5b2c', '#4a6a34', '#577a3d', '#668b48'], { sides: 6 })
+  return g.build(3)
+}
+
+/** A date palm (My Home's yard and hills). */
+export function palmGeometry(): BufferGeometry {
+  const g = new Geo(rng(25))
+  drawPalm(g, rng(26), 5.6)
   return g.build(3)
 }
 

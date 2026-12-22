@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { BUILDINGS, BUILDING_IDS, maxLevel, newPlot, type BuildingId } from '@sixtysix/shared'
+import { BUILDINGS, BUILDING_IDS, MATERIAL_INFO, maxLevel, newPlot, type BuildingId, type Material } from '@sixtysix/shared'
 import { PlotView } from './PlotView'
 import '../theme/home.css'
 
@@ -7,7 +7,8 @@ import '../theme/home.css'
  * Dev-only: the homestead in 3D from made-up levels, no account needed.
  * `/yard-lab?house=9` builds everything as far as House 9 allows;
  * `?lv=3` puts every building at level 3 (capped at its top); `?build=1`
- * shows scaffolding on every spot that has a next level.
+ * shows scaffolding on every spot that has a next level; `?stock=1` fills the
+ * producers and shows a button that collects.
  */
 function levelsFor(house: number, lv: number | null): Record<BuildingId, number> {
   return Object.fromEntries(
@@ -30,7 +31,11 @@ export function YardLab() {
   const lv = q.get('lv') === null ? null : Number(q.get('lv'))
   const levels = levelsFor(house, lv)
   const [now] = useState(() => Date.now())
+  // `?stock=1`: everything has goods waiting; the button collects them.
+  const [stocked, setStocked] = useState(!!q.get('stock'))
   const plot = newPlot(now)
+  if (stocked) plot.stock = Object.fromEntries(BUILDING_IDS.map((b) => [b, 12]))
+  else if (q.get('stock')) for (const m of Object.keys(MATERIAL_INFO) as Material[]) plot.inventory[m] += 12
   plot.levels = levels
   if (q.get('build')) {
     plot.builds = BUILDING_IDS.filter((b) => levels[b] < maxLevel(b)).map((b) => ({ building: b, toLevel: levels[b] + 1, startedAt: now - 3_600_000, endsAt: now + 3_600_000 }))
@@ -43,6 +48,7 @@ export function YardLab() {
             House {h}
           </button>
         ))}
+        {stocked && <button onClick={() => setStocked(false)}>Collect</button>}
       </div>
       <PlotView levels={levels} plot={plot} now={now} className="yard-lab" onSelect={(b) => console.log('select', b, levels[b])} />
     </div>

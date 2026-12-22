@@ -164,3 +164,10 @@ is 506 KB. It draws at full rate behind the start, pause and end cards.
   canvas. Seen in desktop Chrome at phone and desktop sizes only. The painted
   yard and the painted valley were removed the same day; without WebGL the
   buildings show as a plain list (`world/PlotList.tsx`).
+
+## December 2026: second pass
+
+Triangles per frame, before → after: My Home on a phone 58,000 → 105,000; the
+city's opening view on a phone 116,000 → 136,000; the whole city on a desktop
+289,000 → 349,000. Draw calls went up by 2 to 4. Measured in desktop Chrome, not on
+a phone.

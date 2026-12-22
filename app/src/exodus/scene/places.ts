@@ -2,7 +2,8 @@ import { type BufferGeometry, IcosahedronGeometry, Matrix4, SphereGeometry, type
 import { Geo, place } from '../../world/city3d/geo'
 import { rng } from '../../world/city3d/space'
 import { bright } from './curve'
-import { E, J, jar, leafy, lump, tent, W } from './props'
+import { E, J, jar, lump, tent, W } from './props'
+import { leafy } from '../../world/city3d/shapes'
 
 /**
  * The models of the places added later (the Nile, Elim, Sinai, the camp by

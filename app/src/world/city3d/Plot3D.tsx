@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
-import { FIELD_IDS, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId } from '@sixtysix/shared'
+import { FIELD_IDS, levelDef, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId, type Material } from '@sixtysix/shared'
 import { useLocale, useT } from '../../i18n'
 import { PZ_REVEAL } from '../../tutorial/anchor'
 import { useTutorialStore } from '../../tutorial/store'
@@ -11,6 +11,7 @@ import type { PlotSceneProps } from '../plotProps'
 import { useYardActors } from '../yard'
 import { sayLine, type FigureId } from '../life/figures'
 import { reducedMotion } from '../life/sim'
+import { playSfx } from '../../game/sfx'
 import { DevStats } from './DevStats'
 import { DprMonitor } from './DprMonitor'
 import { EXPOSURE, newBridge, type LabelSpec } from './bridge'
@@ -111,6 +112,39 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     return () => el.removeEventListener(PZ_REVEAL, onReveal)
   }, [bridge, still])
 
+  // What was waiting and is gone has just been collected: "+N" flies up from each place, which gives a bounce.
+  const stock = Object.fromEntries([
+    ...SPOTS.map((s) => {
+      const { waiting, icon } = spotStatus(s, levels, plot, seen)
+      const make = levelDef(s, levels[s])?.make?.material
+      return [s, { n: waiting, icon, have: (make && plot?.inventory[make]) || 0 }]
+    }),
+    ...FIELD_IDS.map((f) => {
+      const c = plot?.crops?.[f]
+      return [f, c && c.readyAt <= now && !c.raid ? { n: c.amount, icon: MATERIAL_INFO[c.crop].icon, of: c.crop } : { n: 0, icon: '' }]
+    }),
+  ]) as Record<string, { n: number; icon: string; have?: number; of?: Material }>
+  const stockKey = Object.entries(stock).map(([k, s]) => `${k}${s.n}`).join()
+  const before = useRef<typeof stock | null>(null)
+  const [gains, setGains] = useState<Record<string, { n: number; icon: string; key: number }>>({})
+  useEffect(() => {
+    const old = before.current
+    before.current = stock
+    if (!old) return
+    // Only what reached the store counts: a fire empties a building too.
+    const inv = plot?.inventory
+    const got = Object.keys(stock).filter((k) => old[k].n >= 1 && stock[k].n < old[k].n && (k in SPOT_3D ? (stock[k].have ?? 0) > (old[k].have ?? 0) : !!old[k].of && (inv?.[old[k].of!] ?? 0) > 0))
+    if (!got.length) return
+    got.forEach((k) => bridge.bump?.(k))
+    setGains((g) => ({ ...g, ...Object.fromEntries(got.map((k) => [k, { n: old[k].n - stock[k].n, icon: old[k].icon, key: Date.now() }])) }))
+  }, [stockKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  const gain = (id: string) =>
+    gains[id] && (
+      <span key={gains[id].key} className="p3-gain" aria-hidden="true">
+        +{gains[id].n} {gains[id].icon}
+      </span>
+    )
+
   const onCreated = useContextLost(onLost)
 
   const say = async (id: string, fig: FigureId) => {
@@ -129,9 +163,17 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const a = bridge.pickFigure?.(x, y)
     if (a) return void say(a.id, a.fig)
     const id = labelAt(bridge, e)
-    if (id) return onSelect?.(id as BuildingId)
+    if (id) {
+      bridge.bump?.(id)
+      return onSelect?.(id as BuildingId)
+    }
     const hit = bridge.pickScene?.(x, y)
     if (hit?.kind === 'spot' && hit.id === 'sheep') return onSheep?.()
+    if (hit?.kind === 'spot' && hit.id.startsWith('palm:')) {
+      playSfx('runLand')
+      return bridge.shakePalm?.(Number(hit.id.slice(5)))
+    }
+    if (hit?.kind === 'spot') bridge.bump?.(hit.id)
     if (hit?.kind === 'spot') onSelect?.(hit.id as BuildingId)
   })
 
@@ -144,6 +186,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const { level, build, waiting, icon, isNew } = spotStatus(b, levels, plot, seen)
     return (
       <div key={spot} ref={ref} className="c3-tag p3-tag" data-tour={b === 'house' ? 'home-house' : undefined} title={level ? levelName(b, level) : undefined} style={{ display: 'none' }}>
+        {gain(spot)}
         <div className={`p3-stack ps-tagspot ${b === 'house' ? 'house' : ''} ${level ? '' : 'empty'}`}>
           {plot?.damage?.[b] && !build && <span className="p3-ribbon raid">🔥 {t('home.scene.damaged')}</span>}
           {isNew && !build && <span className="p3-ribbon new">{t('home.scene.new')}</span>}
@@ -187,6 +230,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const named = !crop || !!build
     return (
       <div key={b} ref={ref} className="c3-tag p3-tag" title={level ? levelName(b, level) : undefined} style={{ display: 'none' }}>
+        {gain(b)}
         <div className={`p3-stack ps-tagspot p3-valley ${level ? '' : 'empty'}`}>
           {crop && !build && ripe && crop.raid && <span className="p3-ribbon new">{t('home.round.raidTag')}</span>}
           {crop && !build && ripe && !crop.raid && (

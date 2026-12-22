@@ -1,5 +1,7 @@
 import { Color, Matrix4, type BufferGeometry, type ColorRepresentation } from 'three'
 import { Geo, frameAt } from './geo'
+import { blob } from './models'
+import { drawPalm, leafy, loft } from './shapes'
 import { C } from './palette'
 import {
   ANTONIA,
@@ -136,6 +138,7 @@ function buildMount(stone: Geo, plain: Geo) {
   const grow = (k: number) => MOUNT_PTS.map(([x, z]) => [centroid[0] + (x - centroid[0]) * k, centroid[1] + (z - centroid[1]) * k] as [number, number])
   stone.poly(grow(1.012), MOUNT_TOP - 0.5, MOUNT_TOP + 0.12, C.limeDark, { top: false })
   stone.poly(grow(1.008), base, base + (MOUNT_TOP - base) * 0.35, C.limeDark, { top: false })
+  mountWalls(stone, plain)
 
   // Porticoes round the edges: the Royal Stoa on the south side (edge 2), Solomon's Porch on the east (edge 1).
   for (let i = 0; i < 4; i++) {
@@ -211,6 +214,67 @@ function buildMount(stone: Geo, plain: Geo) {
 
   antonia(stone, plain)
   sanctuary(stone, plain)
+}
+
+/**
+ * The faces of the platform as Herod built them (his wall at Hebron still
+ * stands so): shallow pilasters under a cornice, and at their foot palms and
+ * flowers in stone tubs, clear of the stairs and the walkers' ring.
+ */
+function mountWalls(stone: Geo, plain: Geo) {
+  const r = rng(201)
+  for (let i = 0; i < 4; i++) {
+    const [ax, az] = MOUNT_PTS[i]
+    const [bx, bz] = MOUNT_PTS[(i + 1) % 4]
+    const len = Math.hypot(bx - ax, bz - az)
+    const [ex, ez] = [(bx - ax) / len, (bz - az) / len]
+    let [nx, nz] = [ez, -ex]
+    if ((ax - centroid[0]) * nx + (az - centroid[1]) * nz < 0) [nx, nz] = [-nx, -nz]
+    const ry = Math.atan2(-ez, ex)
+    const free = (d: number, by: number) => STAIRS.every((s) => s.edge !== i || Math.abs(d - s.along) > s.width / 2 + by)
+    const n = Math.round(len / 2.6)
+    for (let k = 0; k <= n; k++) {
+      const d = 0.5 + ((len - 1) * k) / n
+      if (!free(d, 1.3)) continue
+      const [x, z] = [ax + ex * d, az + ez * d]
+      const foot = heightAt(x + nx, z + nz)
+      const shelf = foot + (MOUNT_TOP - foot) * 0.36
+      // Up the back of the portico too, where there is one (Antonia's corner has none).
+      const bare = (i === 0 && d < 11.4) || (i === 3 && d > len - 10)
+      const top = bare ? MOUNT_TOP - 0.5 : MOUNT_TOP + (i === 2 ? 4.5 : 3.2)
+      stone.box(x + nx * 0.16, shelf, z + nz * 0.16, 0.8, top - shelf, 0.5, C.limeLight, { ry, jitter: 0.05 })
+      if (!bare) stone.box(x + nx * 0.2, top - 0.35, z + nz * 0.2, 1.05, 0.35, 0.62, C.marble, { ry, jitter: 0.04 })
+      stone.box(x + nx * 0.2, shelf - 0.1, z + nz * 0.2, 1.05, 0.3, 0.62, C.lime, { ry, jitter: 0.04 })
+    }
+    // Tubs: a palm, then a bush in flower, in turn.
+    const m = Math.floor(len / 7.8)
+    for (let k = 0; k < m; k++) {
+      const d = ((k + 0.5) / m) * len
+      if (!free(d, 2.4)) continue
+      const [x, z] = [ax + ex * d + nx * 1.7, az + ez * d + nz * 1.7]
+      const y = heightAt(x, z)
+      stone.cyl(x, y - 0.4, z, 0.95, 0.85, 1.05, C.limeLight, 8)
+      if (k % 2 === i % 2) {
+        plain.frame = frameAt(x, y + 0.5, z, r() * 6)
+        drawPalm(plain, r, 4 + r() * 1.2)
+        plain.frame.identity()
+      } else {
+        leafy(plain, x, y + 1.15, z, 0.95, 0.75, 0.95, '#6f9a3c')
+        for (let f = 0; f < 8; f++) blob(plain, x + Math.cos(f * 0.8) * 0.75, y + 1.3 + (f % 3) * 0.22, z + Math.sin(f * 0.8) * 0.75, 0.14, 0.13, 0.14, ['#d65a8a', '#f4efe4', '#e0aa3e'][f % 3])
+      }
+    }
+  }
+}
+
+/** Palms in the corners of a landmark's own ground (its frame): [x, z, height]. */
+function palms(plain: Geo, y: number, at: [number, number, number][]) {
+  const r = rng(307 + at.length)
+  const before = plain.frame
+  for (const [x, z, h] of at) {
+    plain.frame = before.clone().multiply(frameAt(x, y, z, r() * 6))
+    drawPalm(plain, r, h)
+  }
+  plain.frame = before
 }
 
 /** The Antonia fortress in the north-west corner of the platform: a keep with four towers, the south-east one tallest. */
@@ -384,7 +448,15 @@ function market(stone: Geo, plain: Geo, rand: () => number): LandmarkSpot {
       // Striped awning.
       for (let k = 0; k < 4; k++) plain.slope(col - 1.95 + k * 1.3, 2.8, row, 1.3, 0.8, 3.6, 0.12, k % 2 ? c2 : c1, { ry, jitter: 0.03 })
       plain.box(col, 0.3, row + facing * 1.2, 4.2, 1.1, 1.1, C.wood)
-      for (let k = -1; k <= 1; k++) plain.cyl(col + k * 1.2, 1.4, row + facing * 1.2, 0.35, 0.45, 0.45, goods[(i + k + 3) % goods.length], 6)
+      // Baskets heaped with fruit, spice and grain, and a scalloped edge to the awning.
+      for (let k = -1; k <= 1; k++) {
+        const [bx, bz, c] = [col + k * 1.3, row + facing * 1.25, goods[(i + k + 3) % goods.length]]
+        plain.cyl(bx, 1.4, bz, 0.5, 0.36, 0.32, '#c79a52', 9)
+        blob(plain, bx, 1.74, bz, 0.44, 0.26, 0.44, c)
+        for (let f = 0; f < 6; f++) blob(plain, bx + Math.cos(f * 1.05) * 0.26, 1.88 + (f % 2) * 0.08, bz + Math.sin(f * 1.05) * 0.26, 0.13, 0.13, 0.13, c, f)
+      }
+      for (let k = 0; k < 8; k++) plain.cyl(col - 2.28 + k * 0.65, 2.62, row + facing * 1.78, 0.32, 0.32, 0.06, k % 4 < 2 ? c1 : c2, 8, { rx: Math.PI / 2, jitter: 0 })
+      for (const [sx, c] of [[-2.7, '#d8c49a'], [-2.95, '#c9b283']] as const) loft(plain, [[col + sx, 0.3, row, 0.34, 0.3], [col + sx, 0.6, row, 0.42, 0.36], [col + sx, 0.95, row, 0.3, 0.26], [col + sx, 1.1, row, 0.1, 0.1], [col + sx, 1.25, row, 0.2, 0.16]], c, { sides: 8 })
       plain.cyl(col + 2.6, 0.3, row - facing * 1.8, 0.45, 0.35, 1.0, C.mud, 7)
       i++
     }
@@ -392,6 +464,9 @@ function market(stone: Geo, plain: Geo, rand: () => number): LandmarkSpot {
   // A well in the middle, crates and jars about.
   stone.cyl(0, 0.3, 0, 1.2, 1.3, 0.9, C.lime, 9)
   plain.box(0, 1.2, 0, 2.6, 0.18, 0.18, C.woodDark, { jitter: 0 })
+  // Lines of bright cloth across the square, and palms at its corners.
+  for (const x of [-3.2, 3.2]) for (let k = 0; k < 9; k++) plain.box(x, 3.5 - Math.sin(((k + 0.5) / 9) * Math.PI) * 0.7, -2.3 + k * 0.58, 0.04, 0.5, 0.4, cloth[k % cloth.length], { jitter: 0.03 })
+  palms(plain, 0.3, [[-10, 0, 5.4], [10, 0, 5]])
   for (let k = 0; k < 7; k++) plain.box(-9 + rand() * 18, 0.3, k % 2 ? 6.6 : -6.6, 0.9, 0.8, 0.9, C.wood, { ry: rand() })
   stone.frame.identity()
   plain.frame.identity()
@@ -415,12 +490,20 @@ function governor(stone: Geo, plain: Geo): LandmarkSpot {
   }
   for (let b = -4; b <= 4.01; b += 1.6) stone.cyl(6.4, 1, b, 0.32, 0.36, 4.4, C.marble, 7, { jitter: 0.02 })
   plain.box(5.4, 5.4, 0, 2.8, 0.45, 10, C.roof)
-  plain.prism(5.4, 5.85, 0, 2.8, 1.1, 10.2, C.tile, { ry: Math.PI / 2 })
+  plain.prism(5.4, 5.85, 0, 10.2, 1.1, 2.8, C.tile, { ry: Math.PI / 2 })
   for (const b of [-4.6, 4.6]) {
     stone.box(-5.2, 1, b, 3.4, 10.5, 3.4, C.lime, { jitter: 0.04 })
     for (const [mx, mz] of [[-1.2, -1.2], [1.2, -1.2], [-1.2, 1.2], [1.2, 1.2]]) stone.box(-5.2 + mx, 11.5, b + mz, 0.7, 0.8, 0.7, C.lime)
     plain.box(-5.2, 8, b + 1.72, 0.4, 1, 0.08, C.dark, { jitter: 0 })
   }
+  // Tiles over both roofs, and a garden in front: palms and clipped bushes.
+  for (const [cx, ty, w, h, d] of [[-1, 8.45, 9.4, 2.4, 10.4], [5.4, 5.9, 2.8, 1.1, 10.2]] as const) {
+    const n = Math.round(d / 0.55)
+    // The ridge runs along z here.
+    for (let i = 0; i <= n; i++) for (const k of [-1, 1]) plain.box(cx + (k * w) / 4, ty + h / 2 - 0.04, (i / n - 0.5) * (d - 0.2), Math.hypot(w / 2, h), 0.16, 0.2, '#c4633a', { rz: -k * Math.atan2(h, w / 2), jitter: 0.12 })
+  }
+  palms(plain, 1, [[7.4, -5.6, 5.6], [7.4, 5.4, 5]])
+  for (const b of [-4, 4]) leafy(plain, 7.7, 1.4, b, 0.6, 0.6, 0.6, '#6f9a3c')
   // Steps, banners, the governor's standard.
   for (let k = 0; k < 3; k++) stone.box(7.6 + k * 0.6, 1 - (k + 1) * 0.33 - 0.2, 0, 0.6, 0.6, 6, C.limeLight, { jitter: 0.02 })
   for (const b of [-2.2, 2.2]) plain.box(4.08, 2.4, b, 0.06, 3.2, 1.0, C.red, { jitter: 0 })
@@ -477,6 +560,13 @@ function pool(stone: Geo, plain: Geo): { spot: LandmarkSpot; water: PoolWater } 
   for (let a = -7.5; a <= 7.51; a += 2.5) stone.cyl(a, TOP, -D / 2 - 0.6, 0.28, 0.32, 3.4, C.marble, 7, { jitter: 0.02 })
   plain.box(0, TOP + 3.4, -D / 2 - 0.9, W + 1, 0.35, 2.2, C.roof)
   stone.box(0, TOP, -D / 2 - 1.75, W + 1, 3.8, 0.5, C.lime)
+  // Oleanders and a jar or two on the rim, palms at the southern corners.
+  palms(plain, TOP, [[-W / 2 - 0.4, D / 2 + 0.5, 5], [W / 2 - 1.2, D / 2 + 0.5, 4.6]])
+  for (const [a, b] of [[-6, D / 2 + 0.55], [-3, D / 2 + 0.55], [3, D / 2 + 0.55], [6, D / 2 + 0.55]]) {
+    plain.cyl(a, TOP, b, 0.36, 0.28, 0.45, '#b9693f', 8)
+    leafy(plain, a, TOP + 0.75, b, 0.5, 0.42, 0.5, '#6f9a3c', 1, 0)
+    for (let f = 0; f < 5; f++) blob(plain, a + Math.cos(f * 1.26) * 0.36, TOP + 0.95 + (f % 2) * 0.12, b + Math.sin(f * 1.26) * 0.36, 0.1, 0.1, 0.1, f % 2 ? '#d65a8a' : '#f4efe4')
+  }
   stone.frame.identity()
   plain.frame.identity()
   // The water covers the two lowest steps.
