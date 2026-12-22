@@ -87,7 +87,7 @@ export function house(seed: number): BufferGeometry {
   return g.build(2)
 }
 
-function jar(g: Geo, x: number, y: number, z: number, s: number, color: string) {
+export function jar(g: Geo, x: number, y: number, z: number, s: number, color: string) {
   g.cyl(x, y, z, s * 0.55, s * 0.35, s * 0.5, color, 8)
   g.cyl(x, y + s * 0.5, z, s * 0.35, s * 0.55, s * 0.7, color, 8)
   g.cyl(x, y + s * 1.2, z, s * 0.22, s * 0.3, s * 0.25, color, 8)
@@ -306,7 +306,7 @@ export function stoneSledge(seed: number): BufferGeometry {
 
 // ── Red Sea scenery ──────────────────────────────────────────────────────
 
-function lump(g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, seed: number) {
+export function lump(g: Geo, x: number, y: number, z: number, sx: number, sy: number, sz: number, color: string, seed: number) {
   const r = rng(seed)
   // Rounded, then dented: the same corner moves the same way on every face it belongs to.
   const ico = new IcosahedronGeometry(1, 1)

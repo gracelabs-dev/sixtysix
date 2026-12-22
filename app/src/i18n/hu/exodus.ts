@@ -3,7 +3,9 @@ export default {
   title: 'Kivonulás',
   question: 'Olvasd el a kérdést: utána a válaszok a sávok fölött jelennek meg.',
   /** Shown once, as the first row to duck under comes up. */
-  duck: 'Húzd lefelé a guggoláshoz!',
+  duck: 'Húzd lefelé a guruláshoz!',
+  /** Shown early in a run until they have sprinted once. */
+  boost: 'Tartsd lent az ujjad a vágtához!',
   ready: 'Kész',
   distance: '{n} m',
   xp: '{n} XP',
@@ -14,7 +16,7 @@ export default {
     best: 'A legjobb futásod: {n} m',
   },
   pause: { title: 'Szünet', resume: 'Futok tovább', end: 'Futás befejezése', label: 'Szünet' },
-  stats: { distance: 'Táv', gates: 'Kapuk', earned: 'Szerzett' },
+  stats: { distance: 'Táv', gates: 'Kapuk', verses: 'Igeversek', earned: 'Szerzett' },
   newBest: 'Új csúcs!',
   capped: 'Egy futás ennél több érmét nem ad.',
   back: 'Vissza',
@@ -23,6 +25,9 @@ export default {
     manna: { name: 'Mannás korsó', text: 'minden sáv fényei hozzád szállnak' },
     cloud: { name: 'Felhőoszlop', text: 'a következő esésed nem számít' },
     staff: { name: 'Mózes botja', text: 'szabad lesz előtted az út' },
+    eagle: { name: 'Sasszárnyak', text: 'minden akadály fölött átvisznek' },
+    sandals: { name: 'Saru, amely el nem kopott', text: 'sokkal magasabbra ugrasz' },
+    timbrel: { name: 'Mirjám dobja', text: 'a fények duplán számítanak' },
     shielded: 'A felhő elkapott!',
   },
   /** The "66" gates (exodus/books.ts). */

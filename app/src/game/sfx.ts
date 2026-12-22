@@ -34,6 +34,13 @@ export type SfxName =
   | 'runShield' // a soft airy burst
   | 'runStaff' // a deep swell and a rush
   | 'runHooves' // chariots close behind: drumming hooves and a rumble
+  | 'runSpring' // water bursting up, and a long whoosh
+  | 'runEagle' // a cry and wide wings
+  | 'runTimbrel' // jingles and a drum
+  | 'runSprint' // a rush of wind
+  | 'runWord' // a page turned, two warm notes
+  | 'runVerse' // the verse is whole: a bright chord going up
+  | 'runThunder' // far-off rolling thunder
   | 'runGateRight' // a bright fanfare through the gate
 
 let ctx: AudioContext | null = null
@@ -234,6 +241,40 @@ export function playSfx(name: SfxName) {
       sweep(70, 140, 600, 'sawtooth', 0.04)
       noise(800, 100, 'lowpass', 900, 0.08)
       brass(220, 500, 0, 0.03)
+      break
+    case 'runSpring':
+      sweep(200, 1300, 480, 'sine', 0.05)
+      noise(520, 0, 'bandpass', 1500, 0.09, 0.5)
+      noise(300, 140, 'highpass', 4000, 0.04)
+      break
+    case 'runEagle':
+      sweep(2100, 1250, 420, 'sawtooth', 0.02)
+      sweep(2300, 1500, 300, 'triangle', 0.025)
+      for (let i = 0; i < 3; i++) noise(190, 160 + i * 230, 'lowpass', 700, 0.1)
+      break
+    case 'runTimbrel':
+      for (const at of [0, 140, 280, 350, 420]) {
+        noise(90, at, 'highpass', 6500, 0.05)
+        noise(70, at, 'lowpass', 380, 0.09)
+      }
+      break
+    case 'runSprint':
+      noise(420, 0, 'bandpass', 1100, 0.05, 0.6)
+      sweep(180, 420, 320, 'sine', 0.025)
+      break
+    case 'runWord':
+      noise(120, 0, 'highpass', 3000, 0.035)
+      beep(659, 130, 40, 'triangle', 0.05)
+      beep(988, 260, 140, 'triangle', 0.05)
+      break
+    case 'runVerse':
+      ;[523, 659, 784, 1047, 1319].forEach((f, i) => beep(f, 620 - i * 60, i * 90, 'triangle', 0.045))
+      brass(523, 700, 420, 0.03)
+      brass(784, 700, 420, 0.03)
+      break
+    case 'runThunder':
+      noise(1300, 0, 'lowpass', 170, 0.12)
+      noise(700, 260, 'lowpass', 110, 0.12)
       break
     case 'runHooves':
       for (let i = 0; i < 8; i++) {

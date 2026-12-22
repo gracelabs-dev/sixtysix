@@ -104,32 +104,6 @@ export function sandTexture(sea = false): Texture {
   return tex(c)
 }
 
-/** The path across the sea floor: firm, pale wet sand with shallow puddles glinting. */
-export function seaPathTexture(): Texture {
-  const W = 512
-  const H = 1024
-  const [c, g] = canvas(W, H)
-  const r = rng(29)
-  g.fillStyle = '#d2bc93'
-  g.fillRect(0, 0, W, H)
-  speckle(g, W, H, 900, r, '#7d6648', '#fbf0d8', 10)
-  for (let i = 0; i < 10; i++) {
-    const x = r() * W
-    const y = r() * H
-    const rx = 30 + r() * 60
-    const ry = 15 + r() * 30
-    g.fillStyle = 'rgba(120,180,200,0.45)'
-    g.beginPath()
-    g.ellipse(x, y, rx, ry, 0, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = 'rgba(240,255,255,0.5)'
-    g.beginPath()
-    g.ellipse(x - rx * 0.3, y - ry * 0.3, rx * 0.35, ry * 0.15, 0, 0, Math.PI * 2)
-    g.fill()
-  }
-  return tex(c)
-}
-
 /** A soft round dot for particles (white, alpha falls off). */
 export function dotTexture(): Texture {
   const [c, g] = canvas(64, 64)
@@ -180,87 +154,324 @@ export function signTexture(text: string): Texture {
   return t
 }
 
-/** A trodden track: dust worn pale down the middle, stones and footprints (the wilderness, Jericho). */
-export function trackTexture(): Texture {
+/** A path's sides fade raggedly into the ground beside it (the picture's alpha; its left and right edges). */
+function ragged(g: CanvasRenderingContext2D, W: number, H: number, r: () => number) {
+  g.globalCompositeOperation = 'destination-out'
+  for (const side of [0, 1]) {
+    const x = side ? W : 0
+    const dir = side ? -1 : 1
+    const grad = g.createLinearGradient(x, 0, x + dir * 34, 0)
+    grad.addColorStop(0, 'rgba(0,0,0,1)')
+    grad.addColorStop(1, 'rgba(0,0,0,0)')
+    g.fillStyle = grad
+    g.fillRect(side ? W - 34 : 0, 0, 34, H)
+    // Bites out of the edge; the ones at the top and bottom come round again so tiles join.
+    for (let i = 0; i < 34; i++) {
+      const y = r() * H
+      const rx = 10 + r() * 26
+      const ry = 10 + r() * 24
+      for (const yy of [y - H, y, y + H]) {
+        const b = g.createRadialGradient(0, 0, 0, 0, 0, 1)
+        b.addColorStop(0, 'rgba(0,0,0,0.95)')
+        b.addColorStop(0.6, 'rgba(0,0,0,0.7)')
+        b.addColorStop(1, 'rgba(0,0,0,0)')
+        g.save()
+        g.translate(x, yy)
+        g.scale(rx, ry)
+        g.fillStyle = b
+        g.fillRect(-1, -1, 2, 2)
+        g.restore()
+      }
+    }
+  }
+  g.globalCompositeOperation = 'source-over'
+}
+
+export interface PathPaint {
+  base: string
+  dark: string
+  light: string
+  /** Pebbles lying in it, and flat stepping stones set in it. */
+  pebbles?: [color: string, n: number]
+  slabs?: string
+  /** Footprints of a people on the move. */
+  prints?: boolean
+  puddles?: string
+  /** Glowing cracks (Sinai). */
+  cracks?: string
+  /** Fallen petals or leaves. */
+  petals?: readonly string[]
+}
+
+/** A trodden path in a place's own earth: soft patches, wheel ruts, stones with a lit side, ragged edges. */
+export function pathTexture(seed: number, p: PathPaint): Texture {
   const W = 512
   const H = 1024
   const [c, g] = canvas(W, H)
-  const r = rng(41)
-  g.fillStyle = '#d7a874'
+  const r = rng(seed)
+  g.fillStyle = p.base
   g.fillRect(0, 0, W, H)
-  speckle(g, W, H, 1100, r, '#7a4a28', '#fbe7c6', 9)
-  // Footprints of a people on the move.
-  g.fillStyle = 'rgba(110,70,40,0.2)'
-  for (let i = 0; i < 160; i++) {
-    g.beginPath()
-    g.ellipse(r() * W, r() * H, 7, 13, (r() - 0.5) * 0.4, 0, Math.PI * 2)
-    g.fill()
-  }
-  for (let i = 0; i < 90; i++) {
-    g.fillStyle = r() < 0.5 ? '#9a6a45' : '#b8875a'
-    g.beginPath()
-    g.ellipse(r() * W, r() * H, 3 + r() * 7, 2 + r() * 5, r() * 3, 0, Math.PI * 2)
-    g.fill()
-  }
-  return tex(c)
-}
-
-/** Red desert ground with pebbles and dry scrub. */
-export function wildTexture(): Texture {
-  const W = 512
-  const H = 512
-  const [c, g] = canvas(W, H)
-  const r = rng(43)
-  g.fillStyle = '#d29a66'
-  g.fillRect(0, 0, W, H)
-  speckle(g, W, H, 600, r, '#8a4e2a', '#f5d6a8', 18)
-  for (let i = 0; i < 70; i++) {
-    g.fillStyle = r() < 0.5 ? 'rgba(110,120,50,0.55)' : 'rgba(140,110,60,0.5)'
+  // Broad soft patches first, so it doesn't read as one flat colour.
+  for (let i = 0; i < 60; i++) {
     const x = r() * W
     const y = r() * H
-    for (let k = 0; k < 5; k++) {
+    const s = 40 + r() * 90
+    const tone = r() < 0.5 ? p.dark : p.light
+    for (const yy of [y - H, y, y + H]) {
+      const grad = g.createRadialGradient(x, yy, 0, x, yy, s)
+      grad.addColorStop(0, tone)
+      grad.addColorStop(1, 'rgba(0,0,0,0)')
+      g.globalAlpha = 0.16
+      g.fillStyle = grad
+      g.fillRect(x - s, yy - s, s * 2, s * 2)
+    }
+  }
+  g.globalAlpha = 1
+  // Three lanes trodden paler.
+  for (const lx of [W * 0.22, W / 2, W * 0.78]) {
+    const grad = g.createLinearGradient(lx - 62, 0, lx + 62, 0)
+    grad.addColorStop(0, 'rgba(0,0,0,0)')
+    grad.addColorStop(0.5, p.light)
+    grad.addColorStop(1, 'rgba(0,0,0,0)')
+    g.globalAlpha = 0.34
+    g.fillStyle = grad
+    g.fillRect(lx - 62, 0, 124, H)
+  }
+  g.globalAlpha = 1
+  if (p.slabs) {
+    for (let y = 18; y < H - 30; y += 58) {
+      for (let x = 46 + r() * 30; x < W - 80; x += 78 + r() * 40) {
+        if (r() < 0.42) continue
+        const w = 46 + r() * 30
+        const h = 30 + r() * 16
+        g.fillStyle = 'rgba(0,0,0,0.2)'
+        blob(g, x + 3, y + 5, w, h, r)
+        g.fillStyle = p.slabs
+        blob(g, x, y, w, h, r)
+        g.fillStyle = 'rgba(255,255,255,0.16)'
+        blob(g, x, y - 4, w * 0.8, h * 0.5, r)
+      }
+    }
+  }
+  speckle(g, W, H, 700, r, p.dark, p.light, 5)
+  if (p.prints) {
+    g.fillStyle = p.dark
+    for (let i = 0; i < 90; i++) {
+      const x = r() * W
+      const y = r() * H
+      g.globalAlpha = 0.22
       g.beginPath()
-      g.ellipse(x + (r() - 0.5) * 12, y + (r() - 0.5) * 8, 3, 2, 0, 0, Math.PI * 2)
+      g.ellipse(x, y, 6, 12, 0, 0, Math.PI * 2)
+      g.ellipse(x + 17, y + 25, 6, 12, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+    g.globalAlpha = 1
+  }
+  if (p.puddles)
+    for (let i = 0; i < 6; i++) {
+      const x = 60 + r() * (W - 120)
+      const y = 50 + r() * (H - 100)
+      const w = 40 + r() * 50
+      g.fillStyle = p.puddles
+      blob(g, x, y, w * 2, w, r)
+      g.fillStyle = 'rgba(255,255,255,0.55)'
+      g.beginPath()
+      g.ellipse(x - w * 0.3, y - w * 0.16, w * 0.4, w * 0.07, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+  if (p.cracks) {
+    for (let i = 0; i < 9; i++) {
+      let x = r() * W
+      let y = r() * H
+      g.beginPath()
+      g.moveTo(x, y)
+      for (let k = 0; k < 7; k++) g.lineTo((x += (r() - 0.5) * 90), (y += 10 + r() * 34))
+      g.strokeStyle = 'rgba(30,10,14,0.55)'
+      g.lineWidth = 9
+      g.stroke()
+      g.strokeStyle = p.cracks
+      g.lineWidth = 3
+      g.stroke()
+    }
+  }
+  if (p.pebbles) {
+    const [color, n] = p.pebbles
+    for (let i = 0; i < n; i++) {
+      const x = r() * W
+      const y = r() * H
+      const s = 3 + r() * r() * 11
+      g.fillStyle = 'rgba(0,0,0,0.22)'
+      g.beginPath()
+      g.ellipse(x + 2, y + 3, s, s * 0.72, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = color
+      g.beginPath()
+      g.ellipse(x, y, s, s * 0.72, 0, 0, Math.PI * 2)
+      g.fill()
+      g.fillStyle = 'rgba(255,255,255,0.28)'
+      g.beginPath()
+      g.ellipse(x - s * 0.2, y - s * 0.25, s * 0.55, s * 0.28, 0, 0, Math.PI * 2)
       g.fill()
     }
   }
+  if (p.petals)
+    for (let i = 0; i < 130; i++) {
+      g.fillStyle = p.petals[Math.floor(r() * p.petals.length)]
+      // More of them towards the sides.
+      const x = r() < 0.7 ? (r() < 0.5 ? r() * 110 : W - r() * 110) : r() * W
+      g.beginPath()
+      g.ellipse(x, r() * H, 5, 3, r() * 3, 0, Math.PI * 2)
+      g.fill()
+    }
+  ragged(g, W, H, r)
   return tex(c)
 }
 
-/** The Jordan's bed: wet pebbles, darker where water still lies. */
-export function riverbedTexture(): Texture {
-  const W = 512
-  const H = 1024
-  const [c, g] = canvas(W, H)
-  const r = rng(47)
-  g.fillStyle = '#9c917c'
-  g.fillRect(0, 0, W, H)
-  for (let i = 0; i < 1400; i++) {
-    const k = 0.75 + r() * 0.5
-    g.fillStyle = `rgb(${(150 * k) | 0},${(140 * k) | 0},${(122 * k) | 0})`
-    g.beginPath()
-    g.ellipse(r() * W, r() * H, 4 + r() * 9, 3 + r() * 6, r() * 3, 0, Math.PI * 2)
-    g.fill()
-    g.fillStyle = 'rgba(255,255,245,0.25)'
-    g.fillRect(r() * W, r() * H, 3, 2)
+function blob(g: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: () => number) {
+  g.beginPath()
+  const n = 7
+  for (let i = 0; i <= n; i++) {
+    const a = ((i % n) / n) * Math.PI * 2
+    const k = i === n ? 1 : 0.86 + r() * 0.22
+    const px = x + Math.cos(a) * (w / 2) * k
+    const py = y + Math.sin(a) * (h / 2) * k
+    if (i === 0) g.moveTo(px, py)
+    else g.lineTo(px, py)
   }
-  for (let i = 0; i < 12; i++) {
-    g.fillStyle = 'rgba(70,110,120,0.3)'
-    g.beginPath()
-    g.ellipse(r() * W, r() * H, 30 + r() * 50, 12 + r() * 20, 0, 0, Math.PI * 2)
-    g.fill()
+  g.fill()
+}
+
+export interface LandPaint {
+  base: string
+  dark: string
+  light: string
+  /** Grass blades, in these colours. */
+  grass?: readonly string[]
+  flowers?: readonly string[]
+  /** Wind ripples (sand). */
+  ripples?: boolean
+}
+
+/** The ground beside the path, repeating both ways without a seam. */
+export function landTexture(seed: number, p: LandPaint): Texture {
+  const S = 512
+  const [c, g] = canvas(S, S)
+  const r = rng(seed)
+  g.fillStyle = p.base
+  g.fillRect(0, 0, S, S)
+  const wrap = (x: number, y: number, s: number, draw: (x: number, y: number) => void) => {
+    for (const xx of [x - S, x, x + S]) for (const yy of [y - S, y, y + S]) if (xx > -s && xx < S + s && yy > -s && yy < S + s) draw(xx, yy)
   }
+  for (let i = 0; i < 46; i++) {
+    const s = 40 + r() * 90
+    const col = r() < 0.5 ? p.dark : p.light
+    wrap(r() * S, r() * S, s, (x, y) => {
+      const grad = g.createRadialGradient(x, y, 0, x, y, s)
+      grad.addColorStop(0, col)
+      grad.addColorStop(1, 'rgba(0,0,0,0)')
+      g.globalAlpha = 0.2
+      g.fillStyle = grad
+      g.fillRect(x - s, y - s, s * 2, s * 2)
+    })
+  }
+  g.globalAlpha = 1
+  if (p.ripples)
+    for (let y = 8; y < S; y += 21) {
+      const ph = r() * 6
+      for (const [dy, col] of [
+        [0, p.dark],
+        [3, p.light],
+      ] as const) {
+        g.strokeStyle = col
+        g.globalAlpha = 0.3
+        g.lineWidth = 3
+        g.beginPath()
+        for (let x = 0; x <= S; x += 8) g.lineTo(x, y + dy + Math.sin((x / S) * Math.PI * 8 + ph) * 5)
+        g.stroke()
+      }
+      g.globalAlpha = 1
+    }
+  speckle(g, S, S, 420, r, p.dark, p.light, 5)
+  if (p.grass)
+    for (let i = 0; i < 1500; i++) {
+      const col = p.grass[Math.floor(r() * p.grass.length)]
+      const lean = (r() - 0.5) * 8
+      const h = 8 + r() * 12
+      g.globalAlpha = 0.6
+      g.strokeStyle = col
+      g.lineWidth = 2.4
+      const x = r() * S
+      const y = r() * S
+      g.beginPath()
+      g.moveTo(x, y)
+      g.lineTo(x + lean, y - h)
+      g.stroke()
+    }
+  g.globalAlpha = 1
+  if (p.flowers)
+    for (let i = 0; i < 90; i++) {
+      g.fillStyle = p.flowers[Math.floor(r() * p.flowers.length)]
+      const x = r() * S
+      const y = r() * S
+      for (let k = 0; k < 4; k++) {
+        g.beginPath()
+        g.arc(x + Math.cos(k * 1.57) * 3, y + Math.sin(k * 1.57) * 3, 2.4, 0, Math.PI * 2)
+        g.fill()
+      }
+    }
   return tex(c)
 }
 
-/** The Jordan's banks: dark mud and green growth. */
-export function bankTexture(): Texture {
+/** The scroll with the verse's next words: parchment between two rolled ends. */
+export function scrollTexture(words: string): Texture {
   const W = 512
-  const H = 512
+  const H = 256
   const [c, g] = canvas(W, H)
-  const r = rng(53)
-  g.fillStyle = '#7d7a4a'
+  const roll = (x: number) => {
+    const grad = g.createLinearGradient(x, 0, x + 46, 0)
+    grad.addColorStop(0, '#8a5a2a')
+    grad.addColorStop(0.45, '#f0cf8a')
+    grad.addColorStop(1, '#7a4a20')
+    g.fillStyle = grad
+    g.fillRect(x, 6, 46, H - 12)
+    g.fillStyle = '#c9902e'
+    g.fillRect(x + 8, 0, 30, H)
+  }
+  const grad = g.createLinearGradient(0, 0, 0, H)
+  grad.addColorStop(0, '#fff6d8')
+  grad.addColorStop(1, '#f2dba2')
+  g.fillStyle = grad
   g.fillRect(0, 0, W, H)
-  speckle(g, W, H, 700, r, '#3f4a24', '#b7b878', 16)
-  return tex(c)
+  // (Darker along its edges: the picture has no see-through parts.)
+  g.fillStyle = 'rgba(138,90,42,0.55)'
+  g.fillRect(0, 0, W, 9)
+  g.fillRect(0, H - 9, W, 9)
+  roll(0)
+  roll(W - 46)
+  g.fillStyle = '#5a2408'
+  g.textAlign = 'center'
+  g.textBaseline = 'middle'
+  // One line if it can be large, else two.
+  const room = W - 124
+  const width = (t: string, s: number) => ((g.font = `700 ${s}px Georgia, 'Times New Roman', serif`), g.measureText(t).width)
+  const parts = words.split(' ')
+  let lines = [words]
+  if (width(words, 62) > room && parts.length > 1) {
+    let best = Infinity
+    for (let i = 1; i < parts.length; i++) {
+      const two = [parts.slice(0, i).join(' '), parts.slice(i).join(' ')]
+      const w = Math.max(width(two[0], 60), width(two[1], 60))
+      if (w < best) {
+        best = w
+        lines = two
+      }
+    }
+  }
+  let size = lines.length > 1 ? 78 : 96
+  while (size > 26 && lines.some((l) => width(l, size) > room)) size -= 4
+  g.font = `700 ${size}px Georgia, 'Times New Roman', serif`
+  lines.forEach((l, i) => g.fillText(l, W / 2, H / 2 + (i - (lines.length - 1) / 2) * size * 1.08))
+  const t = tex(c, false)
+  t.anisotropy = 4
+  return t
 }

@@ -1,11 +1,11 @@
 import { EXODUS_REWARDS } from '@sixtysix/shared'
 import { t } from '../i18n'
+import { knowsBoost, rememberBoost } from './best'
 import type { Locale } from '@sixtysix/shared'
 import { bookQuestion } from './books'
-import { autopilot, LANE_W, POWER_SECONDS, Run, type Biome, type GateQuestion, type Phase, type RunEvent } from './sim'
+import { verseHunt, verseOrder, type VerseHunt } from './memory'
+import { autopilot, LANE_W, POWER_SECONDS, Run, TIMED_POWERS, VERSE_WORDS, type Biome, type GateQuestion, type Phase, type RunEvent, type TimedPower } from './sim'
 
-/** The powers with a pill in the top bar. */
-const TIMED_POWERS = ['manna', 'cloud'] as const
 /** Speed lines show from this run speed on (it rises from 15 to 30), and while the world speeds up again after a question. */
 const FAST_SPEED = 24
 /** A power's bar runs down in this many steps (it is written only when it moves). */
@@ -31,6 +31,12 @@ export interface RunView {
   over: { by: 'caught' | 'wrongGate' | 'quit'; q: GateQuestion | null } | null
 }
 
+/** The verse being gathered: its pieces, how many are in hand, and (for a moment) that it is whole. */
+export interface VerseView extends VerseHunt {
+  got: number
+  whole: boolean
+}
+
 export interface RunResult {
   /** The Daily Run's day, or null for a free run. */
   daily: string | null
@@ -38,13 +44,21 @@ export interface RunResult {
   /** How long it took (sent with the result: the server checks the distance is possible). */
   seconds: number
   gates: number
+  /** Memory verses gathered whole. */
+  verses: number
   xp: number
   coins: number
   /** The run reached the most coins a run can pay. */
   capped: boolean
 }
 
-export type HudKey = 'speed' | 'dist' | 'coins' | 'xp' | 'mult' | 'fps' | 'read' | 'answers' | 'hint' | 'coinIcon' | 'flyers' | 'toast' | 'manna' | 'cloud'
+export type HudKey = 'speed' | 'dist' | 'coins' | 'xp' | 'mult' | 'fps' | 'read' | 'answers' | 'hint' | 'coinIcon' | 'flyers' | 'toast' | 'boostHint' | TimedPower
+
+/** How far a finger goes for a swipe, how long it rests between two, and how long it is down for a sprint; shorter is a tap. */
+const SWIPE_PX = 26
+const SWIPE_REST_MS = 70
+const HOLD_MS = 190
+const TAP_MS = 220
 
 /** Running seconds between questions (slow motion not counted). */
 const ASK_FIRST = 12
@@ -72,6 +86,16 @@ export class RunController {
   /** Asks the scene for a frame now (it draws few while paused). */
   private wake: () => void = () => {}
   private onView: (v: RunView) => void = () => {}
+  private onVerse: (v: VerseView) => void = () => {}
+  /** The run's verses, in the order they come. */
+  private verses: number[] = verseOrder(Math.random)
+  private hunts: [now: VerseHunt, next: VerseHunt] | null = null
+  private huntFor = -1
+  /** The finger (or Shift) is down long enough to sprint. */
+  private holdTimer: ReturnType<typeof setTimeout> | undefined
+  private boosted = knowsBoost()
+  /** The lab's switch: the autopilot sprints. */
+  private sprint = false
   private askAt = ASK_FIRST
   private frames = 0
   private fpsAt = 0
@@ -80,11 +104,13 @@ export class RunController {
   /** What has been sent flying so far. */
   private sent = { xp: 0, coins: 0 }
   private flying = 0
-  private swipe: { x: number; y: number; id: number } | null = null
+  /** The finger that is down: where its swipe began and which way it went (`dx`, `dy`), once it has counted. */
+  private swipe: { x: number; y: number; id: number; at: number; swiped: boolean; lastX: number; lastY: number; movedAt: number; dx: number; dy: number } | null = null
   private settled: Run | null = null
 
-  bind(onView: (v: RunView) => void) {
+  bind(onView: (v: RunView) => void, onVerse: (v: VerseView) => void = () => {}) {
     this.onView = onView
+    this.onVerse = onVerse
   }
 
   /** The scene hands over how to ask for a frame. */
@@ -106,16 +132,43 @@ export class RunController {
     this.asked = 0
     this.locale = locale
     this.rand = rand
+    this.verses = verseOrder(rand)
+    this.huntFor = -1
+    this.hunts = null
+  }
+
+  /** The verse being gathered and the one after it. */
+  private hunt(): [now: VerseHunt, next: VerseHunt] {
+    const n = this.run.verses
+    if (!this.hunts || this.huntFor !== n) {
+      this.huntFor = n
+      this.hunts = [verseHunt(this.verses[n % this.verses.length], this.locale), verseHunt(this.verses[(n + 1) % this.verses.length], this.locale)]
+    }
+    return this.hunts
+  }
+
+  /** The words on the scroll `k` places ahead. */
+  word = (k: number): string => {
+    const i = this.run.words + k
+    const [now, next] = this.hunt()
+    return i < VERSE_WORDS ? now.words[i] : (next.words[i - VERSE_WORDS] ?? '')
+  }
+
+  private showVerse(got = this.run.words, whole = false, hunt = this.hunt()[0]) {
+    this.onVerse({ ...hunt, got, whole })
   }
 
   setPaused(paused: boolean) {
     this.paused = paused
+    if (paused) this.release()
     this.wake()
   }
 
   /** Lab only. */
-  setOptions(o: { auto: boolean; pickWrong: boolean; autoAsk: boolean; immortal: boolean }) {
+  setOptions(o: { auto: boolean; pickWrong: boolean; autoAsk: boolean; immortal: boolean; sprint?: boolean }) {
     this.auto = o.auto
+    this.sprint = o.sprint ?? false
+    if (o.auto) this.run.boosting = this.sprint
     this.pickWrong = o.pickWrong
     this.autoAsk = o.autoAsk
     this.run.immortal = o.immortal
@@ -144,13 +197,16 @@ export class RunController {
     const r = this.run
     if (r.phase !== 'over' || this.settled === r) return null
     this.settled = r
-    return { daily: this.daily, distance: Math.floor(r.dist), seconds: Math.ceil(r.elapsed), gates: r.gatesPassed, xp: r.xp, coins: r.coins, capped: r.coins >= EXODUS_REWARDS.runCoinCap }
+    return { daily: this.daily, distance: Math.floor(r.dist), seconds: Math.ceil(r.elapsed), gates: r.gatesPassed, verses: r.verses, xp: r.xp, coins: r.coins, capped: r.coins >= EXODUS_REWARDS.runCoinCap }
   }
 
   /** A fresh run; `seed` fixes the track (the Daily Run). */
   restart(seed = Date.now()) {
     const immortal = this.run.immortal
     this.run = new Run(seed, this.biome)
+    this.release()
+    this.huntFor = -1
+    this.showVerse()
     this.run.immortal = immortal
     this.shown = { xp: 0, coins: 0 }
     this.sent = { xp: 0, coins: 0 }
@@ -170,6 +226,8 @@ export class RunController {
   frame = (r: Run, events: RunEvent[], runnerAt: { x: number; y: number }, lean = false) => {
     this.sendFlyers(r, runnerAt)
     for (const e of events) {
+      if (e.type === 'word' && e.n + 1 < VERSE_WORDS) this.showVerse(e.n + 1)
+      if (e.type === 'verse') this.wholeVerse(r)
       if (e.type === 'power') this.toast(`${t(`exodus.powers.${e.kind}.name`)}: ${t(`exodus.powers.${e.kind}.text`)}`)
       if (e.type === 'shielded') this.toast(t('exodus.powers.shielded'))
       if (e.type !== 'phase') continue
@@ -179,8 +237,11 @@ export class RunController {
         over: e.phase === 'over' && r.endedBy ? { by: r.endedBy, q: r.endedBy === 'wrongGate' ? (r.lastGate?.q ?? null) : null } : null,
       })
     }
-    if (this.auto) autopilot(r, this.pickWrong ? 'wrong' : 'right')
-    if (r.phase === 'run' && this.autoAsk && r.runTime >= this.askAt) {
+    if (this.auto) {
+      autopilot(r, this.pickWrong ? 'wrong' : 'right')
+      if (this.sprint) r.boosting = true
+    }
+    if (r.phase === 'run' && this.autoAsk && !r.flying && r.runTime >= this.askAt) {
       const [lo, hi] = ASK_EVERY
       this.askAt = r.runTime + lo + this.rand() * (hi - lo)
       this.ask()
@@ -188,7 +249,7 @@ export class RunController {
     const h = this.hud
     const w = this.wrote
     // Speed lines at the screen's edges: never while paused or over (the cards), nor on a struggling device.
-    const fast = !this.paused && !lean && (r.phase === 'speedup' ? r.timeScale > 0.45 : (r.phase === 'run' || r.phase === 'gates') && r.speed >= FAST_SPEED && r.timeScale > 0.9)
+    const fast = !this.paused && !lean && (r.phase === 'speedup' ? r.timeScale > 0.45 : (r.phase === 'run' || r.phase === 'gates') && r.pace >= FAST_SPEED && r.timeScale > 0.9)
     if (h.speed && w.speed !== +fast) h.speed.classList.toggle('on', (w.speed = +fast) === 1)
     const dist = Math.floor(r.dist)
     if (h.dist && w.dist !== dist) h.dist.textContent = t('exodus.distance', { n: (w.dist = dist) })
@@ -201,6 +262,12 @@ export class RunController {
     if (h.coins && w.coins !== coins) h.coins.textContent = String((w.coins = coins))
     if (h.xp && w.xp !== xp) h.xp.textContent = t('exodus.xp', { n: (w.xp = xp) })
     if (h.hint) h.hint.classList.toggle('on', r.duckHint)
+    // "Hold to sprint": until it has been done once.
+    if (h.boostHint) h.boostHint.classList.toggle('on', !this.boosted && !this.paused && r.phase === 'run' && r.runTime > 3 && r.runTime < 10)
+    if (r.boost > 0.6 && !this.boosted) {
+      this.boosted = true
+      rememberBoost()
+    }
     // The answer over the lane you are in is lit.
     const lane = Math.round(r.player.x / LANE_W) + 1
     if (h.answers && w.answers !== lane) h.answers.dataset.lane = String((w.answers = lane))
@@ -227,6 +294,18 @@ export class RunController {
       }
     }
   }
+
+  /** The last words are in hand: the whole verse shows for a moment, then the next one begins. */
+  private wholeVerse(r: Run) {
+    const done = verseHunt(this.verses[(r.verses - 1) % this.verses.length], this.locale)
+    this.showVerse(VERSE_WORDS, true, done)
+    clearTimeout(this.verseTimer)
+    this.verseTimer = setTimeout(() => {
+      if (this.run === r) this.showVerse()
+    }, 5000)
+  }
+
+  private verseTimer: ReturnType<typeof setTimeout> | undefined
 
   /** A short banner under the top bar (a power-up taken, the cloud catching you). */
   private toast(text: string) {
@@ -290,28 +369,84 @@ export class RunController {
     const r = this.run
     if (e.key === 'ArrowLeft' || e.key === 'a') r.move(-1)
     else if (e.key === 'ArrowRight' || e.key === 'd') r.move(1)
-    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') r.jump()
-    else if (e.key === 'ArrowDown' || e.key === 's') r.roll()
+    else if (e.key === 'ArrowUp' || e.key === 'w' || e.key === ' ') {
+      if (!e.repeat) r.jump()
+    } else if (e.key === 'ArrowDown' || e.key === 's') r.roll()
+    else if (e.key === 'Shift') r.boosting = true
     else if (e.key === 'Enter') r.ready()
     else return
     e.preventDefault()
   }
+  keyUp = (e: KeyboardEvent) => {
+    if (e.key === 'Shift') this.run.boosting = false
+  }
 
-  down = (e: React.PointerEvent) => (this.swipe = { x: e.clientX, y: e.clientY, id: e.pointerId })
-  /** A tap (no swipe) while in the air: the double jump. */
-  up = () => {
-    if (this.swipe && !this.paused && this.run.player.airborne) this.run.jump()
-    this.swipe = null
+  /**
+   * A finger down: a swipe steers (as many as you like without lifting it),
+   * held still it sprints until it is lifted. A quick tap in the air is the
+   * double jump.
+   */
+  down = (e: React.PointerEvent) => {
+    if (this.swipe) return
+    this.swipe = { x: e.clientX, y: e.clientY, id: e.pointerId, at: performance.now(), swiped: false, lastX: e.clientX, lastY: e.clientY, movedAt: 0, dx: 0, dy: 0 }
+    // (The finger may slide off over a button or the screen's edge: it is still down.)
+    e.currentTarget.setPointerCapture?.(e.pointerId)
+    this.holdSoon()
+  }
+  up = (e: React.PointerEvent) => {
+    const s = this.swipe
+    if (!s || s.id !== e.pointerId) return
+    if (!s.swiped && performance.now() - s.at < TAP_MS && !this.paused && this.run.player.airborne) this.run.jump()
+    this.release()
+  }
+  /** The system took the finger away (a call, a gesture of its own): nothing is held any more. */
+  cancel = (e: React.PointerEvent) => {
+    if (this.swipe?.id === e.pointerId) this.release()
   }
   move = (e: React.PointerEvent) => {
     const s = this.swipe
     if (!s || s.id !== e.pointerId || this.paused) return
+    const now = performance.now()
+    const stepX = e.clientX - s.lastX
+    const stepY = e.clientY - s.lastY
+    s.lastX = e.clientX
+    s.lastY = e.clientY
+    if (s.dx || s.dy) {
+      // The rest of a swipe that has already counted: the next one starts once the finger rests or turns.
+      const on = stepX * s.dx + stepY * s.dy
+      if (now - s.movedAt < SWIPE_REST_MS && on >= 0) return void (Math.hypot(stepX, stepY) > 1.5 && (s.movedAt = now))
+      s.dx = s.dy = 0
+      s.x = e.clientX - stepX
+      s.y = e.clientY - stepY
+    }
     const dx = e.clientX - s.x
     const dy = e.clientY - s.y
-    if (Math.hypot(dx, dy) < 28) return
-    if (Math.abs(dx) > Math.abs(dy)) this.run.move(dx > 0 ? 1 : -1)
-    else if (dy < 0) this.run.jump()
-    else this.run.roll()
+    if (Math.hypot(dx, dy) < SWIPE_PX) return
+    if (Math.abs(dx) > Math.abs(dy)) {
+      s.dx = Math.sign(dx)
+      this.run.move(dx > 0 ? 1 : -1)
+    } else {
+      s.dy = Math.sign(dy)
+      if (dy < 0) this.run.jump()
+      else this.run.roll()
+    }
+    s.swiped = true
+    s.movedAt = now
+    if (!this.run.boosting) this.holdSoon()
+  }
+
+  /** Still down in a moment: sprint. */
+  private holdSoon() {
+    clearTimeout(this.holdTimer)
+    this.holdTimer = setTimeout(() => {
+      if (this.swipe && !this.paused) this.run.boosting = true
+    }, HOLD_MS)
+  }
+
+  /** Nothing is held down: also when the run is paused, and when the window loses the keys. */
+  release = () => {
+    clearTimeout(this.holdTimer)
     this.swipe = null
+    this.run.boosting = false
   }
 }

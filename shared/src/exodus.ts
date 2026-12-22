@@ -9,8 +9,11 @@ export type ExodusBoard = 'all' | 'week' | 'daily'
 export const EXODUS_MAX_DISTANCE = 200_000
 /** Longest run accepted, in seconds (6 h). */
 export const EXODUS_MAX_SECONDS = 21_600
-/** Plausibility: top speed is 30 units/s, so a run can't cover more than this (plus a little slack). */
-export const exodusPlausible = (distance: number, seconds: number): boolean => distance <= seconds * 31 + 60
+/** The run's own top speed (units/s), and how much a held finger (or an eagle) adds to it. */
+export const EXODUS_TOP_SPEED = 30
+export const EXODUS_BOOST = 0.4
+/** Plausibility: a run can't cover more than the boosted top speed all the way (plus a little slack). */
+export const exodusPlausible = (distance: number, seconds: number): boolean => distance <= seconds * (EXODUS_TOP_SPEED * (1 + EXODUS_BOOST) + 1) + 60
 
 /** POST /api/exodus/run. `daily` = the Daily Run's UTC date 'YYYY-MM-DD' (today or yesterday), or null. */
 export interface ExodusRunRequest {

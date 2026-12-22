@@ -43,10 +43,10 @@ export default {
   },
   exodus: {
     name: 'Exodus',
-    c1: { title: 'Lauf!', text: 'Flieh aus Ägypten, die Streitwagen des Pharao hinter dir. Wisch nach links oder rechts für die Spur, nach oben zum Springen, in der Luft noch einmal (oder tippen) für einen Doppelsprung; nach einer Minute nach unten zum Ducken. Spring auf Plattformen und lauf darauf weiter, und achte auf Wachteln, die dir entgegenfliegen.' },
+    c1: { title: 'Lauf!', text: 'Flieh aus Ägypten, die Streitwagen des Pharao hinter dir. Wisch nach links oder rechts für die Spur, nach oben zum Springen, in der Luft noch einmal (oder tippen) für einen Doppelsprung und nach unten, um unter etwas durchzurollen. Halte den Finger gedrückt, um zu sprinten: Du kommst weiter, aber alles kommt schneller auf dich zu.' },
     c2: { title: 'Antworte mit den Füßen', text: 'Ab und zu wird die Welt langsam für eine Frage. Die Antworten erscheinen über den Spuren: Lauf durch das richtige Tor. Das falsche Tor beendet den Lauf.' },
-    c3: { title: 'Lichter und Schekel', text: 'Lichter geben XP, ein gelegentlicher Schekel und jedes richtige Tor geben Münzen (höchstens {cap} pro Lauf). Zweimal kurz nacheinander gestolpert, und die Streitwagen holen dich ein.' },
-    c4: { title: 'Hilfe unterwegs', text: 'Ein Krug mit Manna sammelt alle Lichter um dich, die Wolkensäule fängt deinen nächsten Sturz auf, der Stab des Mose macht den Weg frei. Der Tageslauf ist jeden Tag für alle dieselbe Strecke.' },
+    c3: { title: 'Lichter und Schekel', text: 'Lichter geben XP, ein gelegentlicher Schekel und jedes richtige Tor geben Münzen (höchstens {cap} pro Lauf). Sammle die fünf Schriftrollen eines Bibelverses für einen großen XP-Bonus. Zweimal kurz nacheinander gestolpert, und die Streitwagen holen dich ein.' },
+    c4: { title: 'Hilfe unterwegs', text: 'Quellen schleudern dich hoch in die Luft. Manna zieht alle Lichter an, die Wolkensäule fängt deinen nächsten Sturz auf, der Stab des Mose macht den Weg frei, ein Adler trägt dich, Sandalen springen höher und Mirjams Pauke verdoppelt die Lichter. Der Tageslauf ist jeden Tag für alle dieselbe Strecke.' },
   },
   flock: {
     name: 'Wolf in der Herde',

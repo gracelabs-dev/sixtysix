@@ -43,7 +43,7 @@ const FAKE_FAMILIES = 160
 /** After the camera is set: the houses' labels settle and a few walker frames are drawn. */
 const CITY_SETTLE_MS = 1200
 
-const EXODUS_PLACES = ['egypt', 'sea', 'wilderness', 'jordan', 'jericho']
+const EXODUS_PLACES = ['egypt', 'nile', 'sea', 'elim', 'sinai', 'night', 'wilderness', 'jordan', 'jericho', 'canaan']
 const EXODUS_RUN_MS = 4000
 /** The same track for every run of this script. */
 const EXODUS_SEED = 66
