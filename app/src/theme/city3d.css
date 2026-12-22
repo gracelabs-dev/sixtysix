@@ -109,3 +109,7 @@
 }
 .p3[data-far]:not(.touring) .p3-grow{ font-size: 10px; padding: 0 6px; }
 .p3-ribbon.raid{ background: #7a2a12; }
+/* A round, a garden to water or something being placed (YardToys.tsx): the names step aside; an arrow points to what is out of view. */
+.p3.playing .c3-labels{ opacity: 0; pointer-events: none; }
+.p3-arrow{ position: absolute; left: 50%; top: 44%; z-index: 4; width: 0; height: 0; opacity: 0; pointer-events: none; transition: opacity 0.2s ease; }
+.p3-arrow i{ position: absolute; left: 74px; top: -24px; font: normal 44px/48px sans-serif; color: #ffd76a; text-shadow: 0 0 3px #3a1f08, 0 2px 8px #3a1f08; }

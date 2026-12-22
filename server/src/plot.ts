@@ -133,6 +133,21 @@ import {
   STALL_TOLL,
   stallable,
   type StallLot,
+  DECOR,
+  DECOR_MAX,
+  decorBack,
+  decorClash,
+  decorSpot,
+  finishRound,
+  inBloom,
+  isDecor,
+  roundError,
+  startRound,
+  waterError,
+  waterGarden,
+  WATERING,
+  type Decor,
+  type DecorId,
 } from '@sixtysix/shared'
 import { bodyOf, db, idleDaysOf, markActive, saveProfile, toAccount, userByName, userFromRequest, type UserRow } from './accounts.js'
 import { pickQuestions, referenceIn, shuffle } from './bank.js'
@@ -269,6 +284,23 @@ export function parsePlot(raw: string, now: number): PlotState {
       const o = obj(h)
       return o && typeof o.name === 'string' && num(o.at) ? [{ name: o.name.slice(0, 40), at: num(o.at) }] : []
     }).slice(0, 5)
+  // Play in the yard (shared/src/homeFun.ts).
+  const round = obj(p.round)
+  if (round) base.round = { day: Math.floor(num(round.day)), ...(num(round.startedAt) ? { startedAt: num(round.startedAt) } : {}) }
+  if (Array.isArray(p.decor))
+    base.decor = p.decor.slice(0, DECOR_MAX).flatMap((d): Decor[] => {
+      const o = obj(d)
+      const spot = o && isDecor(o.kind) ? decorSpot(o.kind, o.x, o.z, o.turn) : null
+      return o && spot ? [{ id: Math.floor(num(o.id)), kind: o.kind as DecorId, ...spot }] : []
+    })
+  const water = obj(p.water)
+  if (water) base.water = { day: Math.floor(num(water.day)), who: (Array.isArray(water.who) ? water.who : []).filter((n): n is number => Number.isInteger(n)) }
+  base.watered = count(p.watered)
+  if (Array.isArray(p.waterers))
+    base.waterers = p.waterers.flatMap((h) => {
+      const o = obj(h)
+      return o && typeof o.name === 'string' && num(o.at) ? [{ name: o.name.slice(0, 40), at: num(o.at) }] : []
+    }).slice(0, 5)
   return base
 }
 
@@ -337,7 +369,7 @@ function home(userId: number, now: number): { lot: number | null; idleDays: numb
   return { lot: r.lot, idleDays: idleDaysOf(r, now) }
 }
 
-const view = (c: Ctx, extra: Record<string, unknown> = {}) => ({
+const view = (c: Ctx, extra: Record<string, unknown> & { coins?: never } = {}) => ({
   ok: true,
   plot: c.plot,
   coins: c.profile.coins,
@@ -423,7 +455,25 @@ interface PendingScroll {
   correct: number[]
   expiresAt: number
 }
-const scrolls = new Map<number, PendingScroll>()
+/**
+ * Questions waiting for their answers, one set per player and kind. In the
+ * database, not in memory: Cloudflare unloads an idle server after a minute or
+ * two, and a slow reader's answers (and pay) would be lost with it.
+ */
+class Pending<T extends { expiresAt: number }> {
+  constructor(private kind: string) {}
+  get(userId: number): T | undefined {
+    const r = db.prepare('SELECT state FROM pending WHERE kind = ? AND user_id = ?').get(this.kind, userId) as { state: string } | undefined
+    return r && (JSON.parse(r.state) as T)
+  }
+  set(userId: number, v: T): void {
+    db.prepare('INSERT OR REPLACE INTO pending (kind, user_id, state, expires_at) VALUES (?, ?, ?, ?)').run(this.kind, userId, JSON.stringify(v), v.expiresAt)
+  }
+  delete(userId: number): void {
+    db.prepare('DELETE FROM pending WHERE kind = ? AND user_id = ?').run(this.kind, userId)
+  }
+}
+const scrolls = new Pending<PendingScroll>('scroll')
 
 /** Road questions for a team about to set out (one open set per player, like the scroll). */
 interface PendingRoad {
@@ -435,7 +485,7 @@ interface PendingRoad {
   correct: number[]
   expiresAt: number
 }
-const roads = new Map<number, PendingRoad>()
+const roads = new Pending<PendingRoad>('road')
 
 /** Raiders in a field and a hand lent to a neighbour: their questions (one open set each per player). */
 interface PendingRaid {
@@ -445,7 +495,7 @@ interface PendingRaid {
   correct: number[]
   expiresAt: number
 }
-const raids = new Map<number, PendingRaid>()
+const raids = new Pending<PendingRaid>('raid')
 interface PendingHelp {
   id: string
   owner: number
@@ -453,7 +503,7 @@ interface PendingHelp {
   correct: number[]
   expiresAt: number
 }
-const helps = new Map<number, PendingHelp>()
+const helps = new Pending<PendingHelp>('help')
 /** Philistines at the gate: their questions (one open set per player). */
 interface PendingThreat {
   id: string
@@ -461,7 +511,7 @@ interface PendingThreat {
   correct: number[]
   expiresAt: number
 }
-const threats = new Map<number, PendingThreat>()
+const threats = new Pending<PendingThreat>('threat')
 /** A job's shift or the governor's exam: their questions (one open set per player). */
 interface PendingQuiz {
   id: string
@@ -470,7 +520,7 @@ interface PendingQuiz {
   correct: number[]
   expiresAt: number
 }
-const quizzes = new Map<number, PendingQuiz>()
+const quizzes = new Pending<PendingQuiz>('quiz')
 const GOVERNOR_ERRORS: Record<NonNullable<ReturnType<typeof governorError>>, string> = {
   already: 'You are the governor, or next in line, already',
   house: 'The governor lives in a Steward’s house (House 10)',
@@ -538,6 +588,13 @@ export function registerPlotRoutes(app: FastifyInstance): void {
   // Created here, not at module load: this module is part of an import cycle with accounts.ts (`db`).
   db.exec(`
     CREATE TABLE IF NOT EXISTS city_state (id INTEGER PRIMARY KEY, state TEXT NOT NULL);
+    CREATE TABLE IF NOT EXISTS pending (
+      kind TEXT NOT NULL,
+      user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+      state TEXT NOT NULL,
+      expires_at INTEGER NOT NULL,
+      PRIMARY KEY (kind, user_id)
+    );
     CREATE TABLE IF NOT EXISTS stall (
       id INTEGER PRIMARY KEY,
       user_id INTEGER NOT NULL,
@@ -839,13 +896,14 @@ export function registerPlotRoutes(app: FastifyInstance): void {
     if (pending.kind === 'shift') {
       if (!c.plot.job || shiftError(c.plot, c.now)) return fail('You have worked your shift today')
       const city = loadCity()
-      const pay = shiftPay(c.plot.job.id, right, city.governor?.username === c.row.username)
+      const pay = shiftPay(c.plot.job.id, right, city.governor?.username === c.row.username, c.plot.job.shifts)
       c.plot.job.day = Math.floor(c.now / DAY_MS)
       if (right >= SHIFT_PASS) c.plot.job.shifts += 1
       c.profile.coins += pay.coins
       for (const [m, n] of Object.entries(pay.goods) as [Material, number][]) c.plot.inventory[m] += n
       save(c)
-      return view(c, { right, correct: pending.correct, coins: pay.coins, collected: pay.goods })
+      // `earned`, not `coins`: that is the player's total in every answer (see view).
+      return view(c, { right, correct: pending.correct, earned: pay.coins, collected: pay.goods })
     }
     // The exam: 9 of 10 and the fee → the seat (or the line for it).
     const passed = right >= GOVERNOR.examPass
@@ -1116,6 +1174,87 @@ export function registerPlotRoutes(app: FastifyInstance): void {
     return view(c, { right, correct: pending.correct, lost, collected })
   })
 
+  // ── play in the yard (shared/src/homeFun.ts) ─────────────────────────
+
+  /** The day's harvest round, step 1: the clock starts here. */
+  route(app, 'post', '/api/plot/round', (c) => {
+    const why = roundError(c.plot, c.now)
+    if (why === 'house') return fail('Build a house first')
+    if (why === 'done') return fail('You have made your round today')
+    startRound(c.plot, c.now)
+    savePlot(c)
+    return view(c)
+  })
+
+  /** Step 2: { n } baskets found → coins, and everything ready on the homestead is brought in. */
+  route(app, 'post', '/api/plot/round/finish', (c, body) => {
+    const n = Number.isInteger(body.n) ? (body.n as number) : -1
+    const coins = finishRound(c.plot, n, c.now)
+    if (coins === null) {
+      savePlot(c)
+      return fail('Today’s round is over')
+    }
+    const collected: Materials = collect(c.plot)
+    const bread = takeBread(c.plot, c.now)
+    if (bread) collected.bread = (collected.bread ?? 0) + bread
+    for (const [m, q] of Object.entries(harvest(c.plot, c.now)) as [Material, number][]) collected[m] = (collected[m] ?? 0) + q
+    c.profile.coins += coins
+    save(c)
+    return view(c, { earned: coins, collected })
+  })
+
+  /** Decorations: buy { kind, x, z, turn }, move { id, x, z, turn } or sell { id }. */
+  route(app, 'post', '/api/plot/decor', (c, body) => {
+    const list = c.plot.decor ?? []
+    if (list.length >= DECOR_MAX) return fail('Your yard is full')
+    if (!isDecor(body.kind)) return fail('Unknown decoration')
+    const def = DECOR[body.kind]
+    if (c.plot.levels.house < def.house) return fail('Your house is too small for that yet')
+    const spot = decorSpot(body.kind, body.x, body.z, body.turn)
+    if (!spot || decorClash(list, body.kind, spot.x, spot.z)) return fail('There is no room there')
+    if (c.profile.coins < def.price) return fail('Not enough coins')
+    c.profile.coins -= def.price
+    c.plot.decor = [...list, { id: Math.max(0, ...list.map((d) => d.id)) + 1, kind: body.kind, ...spot }]
+    save(c)
+    return view(c)
+  })
+  route(app, 'post', '/api/plot/decor/move', (c, body) => {
+    const d = c.plot.decor?.find((x) => x.id === body.id)
+    if (!d) return fail('That decoration is gone')
+    const spot = decorSpot(d.kind, body.x, body.z, body.turn)
+    if (!spot || decorClash(c.plot.decor!, d.kind, spot.x, spot.z, d.id)) return fail('There is no room there')
+    Object.assign(d, spot)
+    savePlot(c)
+    return view(c)
+  })
+  route(app, 'post', '/api/plot/decor/sell', (c, body) => {
+    const d = c.plot.decor?.find((x) => x.id === body.id)
+    if (!d) return fail('That decoration is gone')
+    c.plot.decor = c.plot.decor!.filter((x) => x !== d)
+    c.profile.coins += decorBack(d.kind)
+    save(c)
+    return view(c, { earned: decorBack(d.kind) })
+  })
+
+  /** Water a neighbour's garden: { username } → goods for both families. */
+  route(app, 'post', '/api/plot/water', (c, body) => {
+    const owner = typeof body.username === 'string' ? userByName(body.username) : undefined
+    if (!owner) return fail('No such player')
+    if (owner.id === c.row.id) return fail('This is your own home')
+    const stored = db.prepare('SELECT state FROM plots WHERE user_id = ?').get(owner.id) as { state: string } | undefined
+    if (!stored) return fail('They have not started building yet')
+    const theirs = parsePlot(stored.state, c.now)
+    const why = waterError(c.plot, theirs, owner.id, c.now)
+    if (why === 'again') return fail('You have watered this garden today')
+    if (why === 'visitorDone') return fail('You have watered enough gardens for today')
+    if (why === 'ownerFull') return fail('This garden has had enough water today')
+    waterGarden(c.plot, theirs, owner.id, c.row.username, c.now)
+    // Their plot is written as stored, with the gift added (no production run), like gleaning.
+    db.prepare('UPDATE plots SET state = ? WHERE user_id = ?').run(JSON.stringify(theirs), owner.id)
+    savePlot(c)
+    return view(c, { collected: WATERING.visitor })
+  })
+
   /** Lending a neighbour a hand, step 1: { username, locale } → one question. */
   route(app, 'post', '/api/plot/help', (c, body) => {
     const owner = typeof body.username === 'string' ? userByName(body.username) : undefined
@@ -1258,14 +1397,14 @@ export function registerPlotRoutes(app: FastifyInstance): void {
 
 const plotStmt = () => db.prepare('SELECT state FROM plots WHERE user_id = ?')
 
-/** A player's building levels (finished builds applied), or null when they never opened My Home. */
-export function publicLevels(userId: number): Record<BuildingId, number> | null {
+/** A player's yard as visitors see it (finished builds applied), or null when they never opened My Home. */
+export function publicYard(userId: number): { levels: Record<BuildingId, number>; decor: Decor[]; bloom: boolean } | null {
   const row = plotStmt().get(userId) as { state: string } | undefined
   if (!row) return null
   const now = Date.now()
   const plot = parsePlot(row.state, now)
   advance(plot, now)
-  return plot.levels
+  return { levels: plot.levels, decor: plot.decor ?? [], bloom: inBloom(plot, now) }
 }
 
 /** House and wall level per user id for the city (1 = tent, 0 = no fence; also for players without a plot). */

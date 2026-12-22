@@ -1,4 +1,4 @@
-import type { AccountStats, BuildingId } from '@sixtysix/shared'
+import type { AccountStats, BuildingId, Decor } from '@sixtysix/shared'
 import { getToken } from './outbox'
 
 /** Public views of signed-up players (server/src/accounts.ts → registerPublicRoutes). */
@@ -25,7 +25,7 @@ export interface LeaderboardData {
  */
 export type Resident = PublicPlayer & { lot: number | null; idleDays: number; house: number; wall?: number; duelWin?: boolean }
 /** `levels` is null until they first open My Home. */
-export type PlayerPage = Resident & { stats: AccountStats; levels: Record<BuildingId, number> | null }
+export type PlayerPage = Resident & { stats: AccountStats; levels: Record<BuildingId, number> | null; decor?: Decor[]; bloom?: boolean }
 
 async function get<T>(path: string): Promise<T> {
   const token = getToken()

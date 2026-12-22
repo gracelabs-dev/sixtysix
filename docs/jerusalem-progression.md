@@ -202,7 +202,7 @@ running costs, so coins pile up.
 
 ## 7. Roles and jobs in the city
 
-### 7.1 Jobs (anyone, from House 5)
+### 7.1 Jobs (anyone, from House 2 since December 2026)
 - A job is a daily shift: 5 questions from that job's books, then a wage in
   coins plus a little material.
 - Wages count as quiz income, inside the daily cap, so this is a reason to

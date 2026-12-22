@@ -4,6 +4,7 @@ import {
   BUILDING_IDS,
   type BuildingId,
   type CropId,
+  type DecorId,
   type DestinationId,
   type TripId,
   type FieldId,
@@ -187,6 +188,13 @@ interface PlotStore {
   setTempleOpen: (open: boolean) => void
   answerChallenge: (answers: number[]) => Promise<boolean>
   closeChallenge: () => void
+  /** Play in the yard (shared/src/homeFun.ts): the harvest round, decorating, watering a neighbour's garden (its error text, or null). */
+  startRound: () => Promise<boolean>
+  finishRound: (n: number) => Promise<{ earned: number; collected: Materials } | null>
+  buyDecor: (kind: DecorId, x: number, z: number, turn: number) => Promise<boolean>
+  moveDecor: (id: number, x: number, z: number, turn: number) => Promise<boolean>
+  sellDecor: (id: number) => Promise<boolean>
+  waterGarden: (username: string) => Promise<{ got: Materials } | { error: string }>
   /** The lost sheep, found. */
   findSheep: () => Promise<Materials | null>
   unload: (id: string) => Promise<Materials | null>
@@ -458,8 +466,8 @@ export const usePlotStore = create<PlotStore>((set, get) => {
       if (!ch) return false
       set({ busy: true })
       if (ch.kind === 'shift' || ch.kind === 'exam') {
-        const r = take(await call<{ right: number; correct: number[]; coins?: number; collected?: Materials; passed?: boolean; seat?: 'governor' | 'candidate' }>('/quiz/answer', { quizId: ch.id, answers }))
-        if (r) set({ challenge: { ...ch, result: { right: r.right, correct: r.correct, coins: r.coins, collected: r.collected, passed: r.passed, seat: r.seat } } })
+        const r = take(await call<{ right: number; correct: number[]; earned?: number; collected?: Materials; passed?: boolean; seat?: 'governor' | 'candidate' }>('/quiz/answer', { quizId: ch.id, answers }))
+        if (r) set({ challenge: { ...ch, result: { right: r.right, correct: r.correct, coins: r.earned, collected: r.collected, passed: r.passed, seat: r.seat } } })
         return !!r
       }
       if (ch.kind === 'threat') {
@@ -479,6 +487,39 @@ export const usePlotStore = create<PlotStore>((set, get) => {
     },
 
     closeChallenge: () => set({ challenge: null }),
+
+    startRound: async () => {
+      set({ busy: true })
+      return !!take(await call('/round', {}))
+    },
+
+    finishRound: async (n) => {
+      set({ busy: true })
+      const res = take(await call<{ earned: number; collected: Materials }>('/round/finish', { n }))
+      return res && { earned: res.earned, collected: res.collected }
+    },
+
+    buyDecor: async (kind, x, z, turn) => {
+      set({ busy: true })
+      return !!take(await call('/decor', { kind, x, z, turn }))
+    },
+
+    moveDecor: async (id, x, z, turn) => {
+      set({ busy: true })
+      return !!take(await call('/decor/move', { id, x, z, turn }))
+    },
+
+    sellDecor: async (id) => {
+      set({ busy: true })
+      return !!take(await call('/decor/sell', { id }))
+    },
+
+    waterGarden: async (username) => {
+      const res = await call<{ collected: Materials }>('/water', { username })
+      if (!res.ok) return { error: res.error }
+      const ok = take(res)
+      return ok ? { got: ok.collected } : { error: '' }
+    },
 
     findSheep: async () => {
       const res = take(await call<{ collected: Materials }>('/sheep', {}))

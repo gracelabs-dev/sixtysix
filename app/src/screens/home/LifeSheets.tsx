@@ -2,9 +2,11 @@ import { useState } from 'react'
 import { motion } from 'motion/react'
 import { HELP, MATERIAL_INFO, RAID_QUESTIONS, RAID_SHARE, type Material } from '@sixtysix/shared'
 import { usePlotStore } from '../../plot/plotStore'
+import { playSfx } from '../../game/sfx'
 import { PARCHMENT } from '../../art/textures'
 import { fireConfetti, spring } from '../../motion'
 import { tServer, useT } from '../../i18n'
+import { Earned } from './YardPlay'
 import { buildingName, listMaterials } from './plotText'
 
 /**
@@ -32,6 +34,7 @@ export function ChallengeSheet() {
   const finish = async (all: number[]) => {
     if (await answerChallenge(all)) {
       const r = usePlotStore.getState().challenge?.result
+      if (r?.coins) playSfx('runShekel')
       if (r?.right) fireConfetti({ y: 0.5, count: 30 + r.right * 20 })
     } else setAnswers([])
   }
@@ -88,7 +91,8 @@ export function ChallengeSheet() {
           </>
         ) : (
           <div className="hp-scroll-result">
-            <strong className={result.right ? 'won' : 'lost'}>{verdict}</strong>
+            {!!result.coins && <Earned n={result.coins} />}
+            <strong className={result.right || result.coins ? 'won' : 'lost'}>{verdict}</strong>
             <ol className="hp-scroll-review">
               {ch.questions.map((sq, k) => (
                 <li key={sq.id} className={answers[k] === result.correct[k] ? 'ok' : 'short'}>

@@ -32,12 +32,19 @@ import {
   type BuildingId,
   type Material,
   type PlotState,
+  inBloom,
+  roundError,
+  WATERING,
 } from '@sixtysix/shared'
+import { hasWebGL } from '../../world/webgl'
+import type { PlotSceneProps } from '../../world/plotProps'
+import { DecorShop, RoundIntro } from './YardPlay'
+import { useYardPlay } from './useYardPlay'
 import { useGameStore } from '../../game/store'
 import { useAccountStore } from '../../account/accountStore'
 import { usePlotStore } from '../../plot/plotStore'
 import { PARCHMENT } from '../../art/textures'
-import { fireConfetti, spring } from '../../motion'
+import { AnimatedNumber, fireConfetti, spring } from '../../motion'
 import { t as tNow, tServer, useT } from '../../i18n'
 import { artFor, unseenNews, useTick } from './homeUtil'
 import { buildingName, formatMinutes, levelName, listMaterials, materialName } from './plotText'
@@ -215,13 +222,15 @@ function Season({ now }: { now: number }) {
 /** Round the homestead (shared/src/homeLife.ts): who lent a hand lately, raiders waiting in ripe fields, today's lost sheep. */
 function RoundNotes({ plot, now }: { plot: PlotState; now: number }) {
   const t = useT()
+  const waterers = (plot.waterers ?? []).filter((h) => now - h.at < DAY_MS).map((h) => h.name)
   const helpers = (plot.helpers ?? []).filter((h) => now - h.at < DAY_MS).map((h) => h.name)
   const raids = raidedFields(plot, now).length
   const lost = !sheepError(plot, now)
-  if (!helpers.length && !raids && !lost) return null
+  if (!helpers.length && !waterers.length && !raids && !lost) return null
   return (
     <div className="hp-round">
       {helpers.length > 0 && <span>{t('home.round.helpedBy', { names: helpers.join(', ') })}</span>}
+      {waterers.length > 0 && <span>{t('home.fun.wateredBy', { names: waterers.join(', '), list: listMaterials(WATERING.owner) })}</span>}
       {raids > 0 && <span className="raid">⚔️ {t('home.round.raidLeft', { count: raids, n: raids })}</span>}
       {lost && <span>{t('home.round.sheepLost')}</span>}
     </div>
@@ -265,7 +274,7 @@ function NextStep({ plot }: { plot: PlotState }) {
 }
 
 /** The homestead scene; tapping a building marks it seen and opens its sheet. */
-function HomeScene({ plot, now, seen }: { plot: PlotState; now: number; seen: Record<BuildingId, number> | null }) {
+function HomeScene({ plot, now, seen, play }: { plot: PlotState; now: number; seen: Record<BuildingId, number> | null; play: Partial<PlotSceneProps> }) {
   const select = usePlotStore((s) => s.select)
   const markSeen = usePlotStore((s) => s.markSeen)
   const gift = usePlotStore((s) => s.gift)
@@ -285,6 +294,8 @@ function HomeScene({ plot, now, seen }: { plot: PlotState; now: number; seen: Re
       now={now}
       seen={seen}
       covered={covered}
+      bloom={inBloom(plot, now)}
+      {...play}
       sheep={sheep}
       onSheep={async () => {
         if (await findSheep()) {
@@ -316,7 +327,10 @@ function HomeScene({ plot, now, seen }: { plot: PlotState; now: number; seen: Re
  */
 function YardFull({ plot, now, seen, onBack, onMarket }: { plot: PlotState; now: number; seen: Record<BuildingId, number> | null; onBack: () => void; onMarket: () => void }) {
   const t = useT()
-  const [info, setInfo] = useState<'store' | 'events' | 'notes' | null>(null)
+  const [info, setInfo] = useState<'store' | 'events' | 'notes' | 'round' | 'decor' | null>(null)
+  const play = useYardPlay(plot, now)
+  // Without WebGL the yard is a plain list: nothing to find or place.
+  const [can3D] = useState(hasWebGL)
   const { busy, collect, startScroll, say, harvest, setWorkOpen, home, error } = usePlotStore()
   const coins = useGameStore((s) => s.player.coins)
   const ripe = ripeFields(plot, now)
@@ -338,14 +352,14 @@ function YardFull({ plot, now, seen, onBack, onMarket }: { plot: PlotState; now:
   const notes = unseenNews(plot) + raidedFields(plot, now).length + (weeds ? 1 : 0)
   return (
     <>
-      <HomeScene plot={plot} now={now} seen={seen} />
+      <HomeScene plot={plot} now={now} seen={seen} play={play.scene} />
       <div className="hpf-top">
         <button className="icon-btn" onClick={onBack} title={t('home.back')}>
           ←
         </button>
         <button className="hpf-hud" onClick={() => setInfo('store')} title={t('home.full.storeTitle')}>
           <span>
-            <PaintedCoin size={16} /> {coins.toLocaleString()}
+            <PaintedCoin size={16} /> <AnimatedNumber value={coins} />
           </span>
           <span>💧 {waterUsed(plot)}/{waterOf(plot)}</span>
           <span>🔨 {builderBuilds(plot).length}/{builderCount(plot.levels)}</span>
@@ -355,8 +369,15 @@ function YardFull({ plot, now, seen, onBack, onMarket }: { plot: PlotState; now:
           ⚖️
         </button>
       </div>
-      <Views plot={plot} />
-      <div className="hpf-side left">
+      {!play.active && <Views plot={plot} />}
+      {!play.active && <div className="hpf-side left">
+        {can3D && !roundError(plot, now) && (
+          <button className="hpf-fab gold" onClick={() => setInfo('round')}>
+            <span>🧺</span>
+            <b className="hpf-badge dot">!</b>
+            <small>{t('home.fun.fabRound')}</small>
+          </button>
+        )}
         {alerts.map((a) => (
           <button key={a.icon} className={`hpf-fab ${a.alarm ? 'alarm' : ''}`} onClick={() => setInfo('events')}>
             <span>{a.icon}</span>
@@ -369,8 +390,8 @@ function YardFull({ plot, now, seen, onBack, onMarket }: { plot: PlotState; now:
             <small>{t('home.full.weeds')}</small>
           </button>
         )}
-      </div>
-      <div className="hpf-side right">
+      </div>}
+      {!play.active && <div className="hpf-side right">
         <button
           className="hpf-fab gold"
           data-tour="home-collect"
@@ -417,16 +438,42 @@ function YardFull({ plot, now, seen, onBack, onMarket }: { plot: PlotState; now:
           {notes > 0 && <b className="hpf-badge">{notes}</b>}
           <small>{t('home.full.notes')}</small>
         </button>
-      </div>
+        {can3D && (
+          <button className="hpf-fab" onClick={() => setInfo('decor')}>
+            <span>🌿</span>
+            <small>{t('home.fun.fabDecor')}</small>
+          </button>
+        )}
+      </div>}
       <div className="hpf-bottom">
         {error && <p className="hp-error">{tServer(error)}</p>}
-        <Idea plot={plot} />
+        {play.bar}
+        {!play.active && <Idea plot={plot} />}
       </div>
+      <AnimatePresence>{play.card}</AnimatePresence>
       <AnimatePresence>
         {info && (
           <Sheet key={info} closeTitle={t('home.close')} onClose={() => setInfo(null)}>
             <div className="hp-sheet-body hpf-info">
               {info === 'store' && <Summary plot={plot} />}
+              {info === 'round' && (
+                <RoundIntro
+                  busy={busy}
+                  onStart={() => {
+                    setInfo(null)
+                    void play.begin()
+                  }}
+                />
+              )}
+              {info === 'decor' && (
+                <DecorShop
+                  plot={plot}
+                  onChoose={(k) => {
+                    setInfo(null)
+                    play.choose(k)
+                  }}
+                />
+              )}
               {info === 'events' && <EventsPanel plot={plot} now={now} part="actions" />}
               {info === 'notes' && (
                 <>

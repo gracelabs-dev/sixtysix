@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
-import { FIELD_IDS, levelDef, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId, type Material } from '@sixtysix/shared'
+import { DECOR, FIELD_IDS, levelDef, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId, type Material } from '@sixtysix/shared'
 import { useLocale, useT } from '../../i18n'
 import { PZ_REVEAL } from '../../tutorial/anchor'
 import { useTutorialStore } from '../../tutorial/store'
@@ -41,7 +41,10 @@ interface Props extends PlotSceneProps {
   onLost?: () => void
 }
 
-export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep, covered = false }: Props) {
+/** How far the camera steps back while there are things to find. */
+const FIND_DIST = 88
+
+export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep, covered = false, decor, bloom = false, placing = null, onGround, onDecor, targets, onTarget }: Props) {
   const t = useT()
   const locale = useLocale((s) => s.locale)
   const bridge = useMemo(() => newBridge(), [])
@@ -154,6 +157,17 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
 
   const onCreated = useContextLost(onLost)
 
+  const decorKey = JSON.stringify(decor ?? [])
+  const targetKey = targets ? [targets.kind, ...targets.places.map((p) => p.join(','))].join('|') : ''
+  const takenKey = targets?.taken.join(',') ?? ''
+  const toys = useMemo(() => ({ decor: decorKey, bloom, targets: targetKey, taken: takenKey, placing }), [decorKey, bloom, targetKey, takenKey, placing])
+  // Something to find: step back so more of the yard is in view.
+  useEffect(() => {
+    if (!targetKey) return
+    void bridge.controls?.dollyTo(FIND_DIST, !still)
+    bridge.invalidate()
+  }, [targetKey, bridge, still])
+
   const say = async (id: string, fig: FigureId) => {
     const line = () => sayLine(fig)
     const key = Date.now()
@@ -167,6 +181,14 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
 
   // Taps: someone in the yard (they win, so a carrier is never hidden by a tag), then a name tag, then a building.
   const pointer = useScenePointer(bridge, box, '.c3-nav, .c3-bubble', (e, x, y) => {
+    // While something is being placed or gathered, taps are for that alone.
+    if (placing || targets) {
+      const i = targets ? (bridge.pickTarget?.(x, y) ?? -1) : -1
+      const g = placing && bridge.pickGround?.(x, y)
+      if (i >= 0) onTarget?.(i)
+      if (g) onGround?.(...g)
+      return
+    }
     const a = bridge.pickFigure?.(x, y)
     if (a) return void say(a.id, a.fig)
     const id = labelAt(bridge, e)
@@ -179,6 +201,13 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     if (hit?.kind === 'spot' && hit.id.startsWith('palm:')) {
       playSfx('runLand')
       return bridge.shakePalm?.(Number(hit.id.slice(5)))
+    }
+    // Something the family put up, unless a building stands in front of it.
+    if (!hit && onDecor && decor?.length) {
+      const g = bridge.pickGround?.(x, y)
+      // A tall thing is tapped above its foot: look a little nearer to the eye too.
+      const d = g && decor.map((it) => ({ id: it.id, gap: Math.min(Math.hypot(it.x - g[0], it.z - g[1]), Math.hypot(it.x - g[0], it.z - g[1] - 1.5)) - DECOR[it.kind].r })).sort((p, q) => p.gap - q.gap)[0]
+      if (d && d.gap < 0.6) return onDecor(d.id)
     }
     if (hit?.kind === 'spot') bridge.bump?.(hit.id)
     if (hit?.kind === 'spot') onSelect?.(hit.id as BuildingId)
@@ -272,7 +301,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
         box.current = el
         bridge.root = el
       }}
-      className={`pz ps p3 ${onSelect ? '' : 'read-only'} ${touring ? 'touring' : ''} ${className ?? ''}`}
+      className={`pz ps p3 ${onSelect ? '' : 'read-only'} ${touring ? 'touring' : ''} ${placing || targets ? 'playing' : ''} ${className ?? ''}`}
       {...pointer}
     >
       <Canvas
@@ -286,7 +315,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
       >
         <DprMonitor bridge={bridge} onDecline={() => setDpr(1)} />
         <DevStats />
-        <PlotScene3D levels={stableLevels} building={building} labels={labels} actors={actors} bridge={bridge} still={still} idleDays={idleDays} crops={crops} sheep={onSheep ? sheep : undefined} gate={!!plot?.threat && plot.threat.until > now} />
+        <PlotScene3D levels={stableLevels} building={building} labels={labels} actors={actors} bridge={bridge} still={still} idleDays={idleDays} crops={crops} sheep={onSheep ? sheep : undefined} gate={!!plot?.threat && plot.threat.until > now} toys={toys} />
       </Canvas>
 
       <div className="c3-labels">
@@ -323,6 +352,17 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
           ))}
       </div>
       <SpeechBubble bubble={bubble} bridge={bridge} />
+      {targets && (
+        <span
+          className="p3-arrow"
+          aria-hidden="true"
+          ref={(el) => {
+            bridge.arrow = el
+          }}
+        >
+          <i>➤</i>
+        </span>
+      )}
       <NavButtons
         bridge={bridge}
         still={still}

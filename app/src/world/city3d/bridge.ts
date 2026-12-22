@@ -35,6 +35,10 @@ export interface Bridge {
   /** My Home: a tapped or emptied building gives a little bounce; a tapped date palm sways (YardFx.tsx). */
   bump?: (spot: string) => void
   shakePalm?: (i: number) => void
+  /** My Home's play (YardToys.tsx): the target under a tap (−1: none), the ground under it, the arrow to targets out of view. */
+  pickTarget?: (x: number, y: number) => number
+  pickGround?: (x: number, y: number) => [number, number] | null
+  arrow?: HTMLElement | null
   /** The city: a tap on the Temple sends its doves up (CityFx.tsx). */
   rouse?: () => void
   /** Ask for a frame (the canvas renders on demand): after moving the camera from code. */

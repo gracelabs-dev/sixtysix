@@ -1,4 +1,4 @@
-import type { BuildingId, GiftFigure, PlotState } from '@sixtysix/shared'
+import type { Decor, DecorId, BuildingId, GiftFigure, PlotState } from '@sixtysix/shared'
 
 /** What the homestead takes, whoever draws it (PlotView): My Home with taps, the Visit screen read-only. */
 export interface PlotSceneProps {
@@ -19,4 +19,25 @@ export interface PlotSceneProps {
   onSheep?: () => void
   /** Days since the family last played or built (weeds at 20 / 40 days, like the city's lots). */
   idleDays?: number
+  /** What the family put in the yard, and whether it is in bloom (watered today). */
+  decor?: Decor[]
+  bloom?: boolean
+  /** A decoration being placed; taps on the ground move it. */
+  placing?: Placing | null
+  onGround?: (x: number, z: number) => void
+  /** A tap on something the family put up. */
+  onDecor?: (id: number) => void
+  /** Things to tap (the round's baskets, a neighbour's thirsty plants) and those already tapped; nothing else reacts meanwhile. */
+  targets?: { kind: 'basket' | 'plant'; places: [number, number][]; taken: number[] } | null
+  onTarget?: (i: number) => void
+}
+
+/** Something on its way into the yard: new, or (with an id) being moved. */
+export interface Placing {
+  id?: number
+  kind: DecorId
+  x: number
+  z: number
+  turn: number
+  ok: boolean
 }

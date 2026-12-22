@@ -62,7 +62,7 @@ export default {
     lot: '{n}. parcella',
     outside: 'a falakon kívül',
     profile: 'Profil ›',
-    drag: 'Húzd a képet, hogy körülnézz; két ujjal vagy a gombokkal forgathatod. Itt csak a gazdája építhet.',
+    drag: 'Húzd a képet, hogy körülnézz. Itt csak a gazdája építhet.',
     tent: 'Itt még nem kezdődött el az építkezés – egy sátor áll a telken.',
   },
 

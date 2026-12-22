@@ -40,6 +40,8 @@ import { C } from './palette'
 import { contactTexture, glowTexture, groundDetailTexture, plasterTexture, stoneTexture } from './textures'
 import { Townsfolk3D, type FolkSpace } from './Townsfolk3D'
 import { YardFx } from './YardFx'
+import { YardToys } from './YardToys'
+import type { Placing } from '../plotProps'
 import { cypressGeometry, oliveGeometry, palmGeometry } from './trees'
 
 /**
@@ -78,6 +80,8 @@ interface Props {
   gate?: boolean
   /** Today's lost sheep: an index into SHEEP_PLACES (undefined: none to find). */
   sheep?: number
+  /** Play in the yard, as YardToys takes it (strings, so the scene only hears of real changes). */
+  toys: { decor: string; bloom: boolean; targets: string; taken: string; placing: Placing | null }
 }
 
 const easeOutBack = (t: number) => {
@@ -86,7 +90,7 @@ const easeOutBack = (t: number) => {
 }
 
 /** Memoised: Plot3D re-renders every second (countdowns), and fresh array props would make R3F ask for a frame each time. */
-export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels, actors, bridge, still, idleDays, crops, sheep, gate }: Props) {
+export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels, actors, bridge, still, idleDays, crops, sheep, gate, toys }: Props) {
   const { gl, scene, camera, invalidate, size } = useThree()
   const controls = useRef<CameraControls>(null)
   useDisposeOnUnmount(scene)
@@ -619,6 +623,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
       <mesh ref={ring} geometry={ringGeo} material={ringMat} visible={false} renderOrder={3} />
       <instancedMesh ref={dust} args={[dustGeo, dustMat, DUST]} visible={false} frustumCulled={false} renderOrder={4} />
 
+      <YardToys bridge={bridge} still={still} plain={mats.plain} lamps={light.lamps} {...toys} />
       <YardFx levels={levels} bridge={bridge} still={still} palms={palmMesh} light={period === 'night' ? 0.28 : 0.95} />
       <Townsfolk3D actors={actors} roads={YARD_3D.graph} bridge={bridge} still={still} space={SPACE} />
     </>
