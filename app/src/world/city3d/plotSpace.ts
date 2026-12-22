@@ -3,7 +3,7 @@ import { graph, type Pt } from '../life/nav'
 import { YARD_EDGES, type YardLayout, type YardNode } from '../yard'
 import { Geo } from './geo'
 import { onFarm, FIELD_3D, FIELD_D, FIELD_W, THRESH_3D, THRESH_R } from './fields3d'
-import { blob, GATE_HALF, PROP, type PropId, type Spot } from './models'
+import { blob, FOOTPRINT, GATE_HALF, PROP, type PropId, type Spot } from './models'
 import { FIELD_IDS } from '@sixtysix/shared'
 import { rng } from './space'
 import { releaseAfterUpload } from './textures'
@@ -131,14 +131,32 @@ export function groundGeometry(): BufferGeometry {
 type RGB = [number, number, number]
 const hex = (h: string): RGB => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)]
 const mix = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]
-// The yard's colours: terracotta earth, lush grass going gold further out.
-const GRASS = hex('#8ea443')
-const LUSH = hex('#6c8a32')
-const DRY = hex('#b8ad5a')
-const EARTH = hex('#d6904f')
-const EARTH_LIGHT = hex('#e8b273')
-const EARTH_DARK = hex('#b4622f')
-const LANE = hex('#dcc08a')
+// The yard's colours: warm sandy earth, lush grass going gold further out.
+const GRASS = hex('#8fb04a')
+const LUSH = hex('#6f9a3a')
+const DRY = hex('#bcb868')
+const EARTH = hex('#dba768')
+const EARTH_LIGHT = hex('#ebc487')
+const EARTH_DARK = hex('#c08a54')
+const LANE = hex('#e6cf9c')
+/** How far (units) a place in the yard is from the nearest path. */
+export function pathGap(x: number, z: number): number {
+  let d = 99
+  for (const [a, b] of YARD_EDGES) {
+    const [ax, az] = NODES[a]
+    const [bx, bz] = NODES[b]
+    const [ux, uz] = [bx - ax, bz - az]
+    const k = Math.min(1, Math.max(0, ((x - ax) * ux + (z - az) * uz) / (ux * ux + uz * uz)))
+    d = Math.min(d, Math.hypot(x - ax - ux * k, z - az - uz * k))
+  }
+  return d
+}
+/** … and from the nearest path or building: grass grows only away from both. */
+function trodden(x: number, z: number): number {
+  let d = pathGap(x, z)
+  for (const s of Object.keys(SPOT_3D) as Spot[]) if (s !== 'wall') d = Math.min(d, Math.hypot(x - SPOT_3D[s].x, z - SPOT_3D[s].z) - Math.max(...FOOTPRINT[s]) * 0.5)
+  return d
+}
 const noise = (x: number, z: number) => 0.5 + 0.25 * Math.sin(x * 0.19 + Math.sin(z * 0.11) * 2) * Math.cos(z * 0.16 - 1.7) + 0.25 * Math.sin((x + z) * 0.09 + Math.cos(x * 0.07) * 1.5)
 
 /** The two flagstone paths that cross in front of the house (stops of the path graph), and the lane out of the gate. */
@@ -148,7 +166,7 @@ const STONE_PATHS: YardNode[][] = [
 ]
 
 /**
- * The ground painting: terracotta earth in the
+ * The ground painting: sandy earth with patches of grass in the
  * diamond with a darker rim where it meets the grass, worn paths, two
  * flagstone paths crossing in front of the house on a pale dusty bed, the
  * lane out of the gate, pebbles; outside, grass painted blade by blade with a
@@ -180,6 +198,10 @@ export function groundTexture(size = 1024): Texture {
       const wash = noise(z * 1.3 + 7, x * 1.1 - 3)
       let earth = mix(mix(EARTH, EARTH_LIGHT, smooth(0.45, 0.8, wash)), EARTH_DARK, smooth(0.5, 0.15, wash) * 0.55)
       earth = mix(earth, EARTH_DARK, smooth(R - 4, R - 0.6, d) * 0.6)
+      // Grass creeps in from the fence and grows in patches where nobody walks.
+      const patch = noise(x * 2.3 - 11, z * 2.1 + 5) * 0.75 + noise(z * 0.9, x * 0.8 + 9) * 0.45
+      const green = Math.max(smooth(R - 9, R - 1, d + (patch - 0.6) * 9), smooth(0.66, 0.8, patch)) * smooth(1.6, 4.2, trodden(x, z))
+      earth = mix(earth, mix(GRASS, LUSH, patch), green * 0.85)
       col = mix(col, earth, 1 - smooth(R - 0.6, R + 0.3, d))
       // The lane from the gate out to the south.
       const lane = z > R - 3 && z < THRESH_3D.z ? 1 - smooth(2.2, 3.6, Math.abs(x)) : 0
@@ -211,7 +233,7 @@ export function groundTexture(size = 1024): Texture {
     const z = (rand() * 2 - 1) * R
     if (Math.abs(x) + Math.abs(z) > R - 1.2) continue
     const light = rand() < 0.5
-    g.fillStyle = light ? `rgba(240,180,110,${0.12 + rand() * 0.15})` : `rgba(150,70,30,${0.08 + rand() * 0.12})`
+    g.fillStyle = light ? `rgba(250,218,164,${0.1 + rand() * 0.13})` : `rgba(150,96,52,${0.06 + rand() * 0.09})`
     g.beginPath()
     g.ellipse(toPx(x), toPx(z), (0.8 + rand() * 2.4) * unit, (0.3 + rand() * 0.7) * unit, -0.4 + rand() * 0.8, 0, Math.PI * 2)
     g.fill()
@@ -219,7 +241,7 @@ export function groundTexture(size = 1024): Texture {
 
   // 3. The rim: an inked edge where the earth meets the grass.
   g.lineJoin = 'round'
-  g.strokeStyle = 'rgba(95,45,20,0.55)'
+  g.strokeStyle = 'rgba(110,70,36,0.35)'
   g.lineWidth = Math.max(1.5, 0.28 * unit)
   g.beginPath()
   const RIM = R - 0.15
@@ -231,15 +253,25 @@ export function groundTexture(size = 1024): Texture {
   })
   g.stroke()
 
-  // 4. Worn paths between the stops.
-  g.lineCap = 'round'
-  g.strokeStyle = 'rgba(240,196,132,0.5)'
-  g.lineWidth = 1.8 * unit
+  // 4. Worn paths between the stops: soft dabs of dust along a slightly wandering line.
   for (const [a, b] of YARD_EDGES) {
-    g.beginPath()
-    g.moveTo(toPx(NODES[a][0]), toPx(NODES[a][1]))
-    g.lineTo(toPx(NODES[b][0]), toPx(NODES[b][1]))
-    g.stroke()
+    const [ax, az] = NODES[a]
+    const [bx, bz] = NODES[b]
+    const len = Math.hypot(bx - ax, bz - az)
+    const bow = (rand() - 0.5) * Math.min(1.6, len * 0.12)
+    const n = Math.ceil(len / 0.5)
+    for (let k = 0; k <= n; k++) {
+      const f = k / n
+      const side = Math.sin(f * Math.PI) * bow
+      const x = toPx(ax + (bx - ax) * f - ((bz - az) / len) * side)
+      const z = toPx(az + (bz - az) * f + ((bx - ax) / len) * side)
+      const rr = (1.25 + rand() * 0.5) * unit
+      const dab = g.createRadialGradient(x, z, 0, x, z, rr)
+      dab.addColorStop(0, 'rgba(250,226,180,0.3)')
+      dab.addColorStop(1, 'rgba(250,226,180,0)')
+      g.fillStyle = dab
+      g.fillRect(x - rr, z - rr, rr * 2, rr * 2)
+    }
   }
 
   // 5. The flagstone paths: a pale dusty bed, then the stones with dark grout.
@@ -248,35 +280,50 @@ export function groundTexture(size = 1024): Texture {
     pts.forEach((k, i) => (i ? g.lineTo : g.moveTo).call(g, toPx(NODES[k][0]), toPx(NODES[k][1])))
     g.stroke()
   }
-  g.strokeStyle = 'rgba(214,196,150,0.95)'
-  g.lineWidth = 2.9 * unit
-  STONE_PATHS.forEach(route)
+  for (const [w, c] of [[4.6, 'rgba(150,104,60,0.12)'], [3.9, 'rgba(150,104,60,0.2)'], [3.4, 'rgba(176,146,98,0.95)']] as const) {
+    g.strokeStyle = c
+    g.lineWidth = w * unit
+    STONE_PATHS.forEach(route)
+  }
+  const TONES = ['#e9dcbb', '#dfcda4', '#f2e8ce', '#d6c196', '#e4d2b4']
+  /** One worn slab, an uneven polygon lit from the upper left. */
+  const slab = (x: number, z: number, ang: number, l: number, w: number) => {
+    const n = 6 + Math.floor(rand() * 2)
+    const pts = Array.from({ length: n }, (_, i) => {
+      const a = ((i + rand() * 0.35) / n) * Math.PI * 2
+      const [c, s] = [Math.cos(a), Math.sin(a)]
+      return [Math.sign(c) * Math.abs(c) ** 0.6 * l * (0.46 + rand() * 0.06), Math.sign(s) * Math.abs(s) ** 0.6 * w * (0.46 + rand() * 0.06)]
+    })
+    const draw = (dx: number, dy: number, fill: string) => {
+      g.save()
+      g.translate(toPx(x) + dx * unit, toPx(z) + dy * unit)
+      g.rotate(ang)
+      g.beginPath()
+      pts.forEach(([px, pz], i) => (i ? g.lineTo : g.moveTo).call(g, px * unit, pz * unit))
+      g.closePath()
+      g.fillStyle = fill
+      g.fill()
+      g.restore()
+    }
+    draw(0.05, 0.08, 'rgba(96,66,38,0.6)')
+    draw(-0.02, -0.03, '#fbf4e0')
+    draw(0.015, 0.02, TONES[Math.floor(rand() * TONES.length)])
+  }
   for (const pts of STONE_PATHS) {
     for (let s = 0; s + 1 < pts.length; s++) {
       const [ax, az] = NODES[pts[s]]
       const [bx, bz] = NODES[pts[s + 1]]
       const len = Math.hypot(bx - ax, bz - az)
-      const n = Math.ceil(len / 0.8)
       const ang = Math.atan2(bz - az, bx - ax)
-      for (let k = 0; k < n; k++) {
-        const t = (k + 0.5) / n
-        for (const side of [-0.62, 0.62]) {
-          const ox = -Math.sin(ang) * side + (rand() - 0.5) * 0.18
-          const oz = Math.cos(ang) * side + (rand() - 0.5) * 0.18
-          const l = 222 + Math.floor(rand() * 26)
-          g.save()
-          g.translate(toPx(ax + (bx - ax) * t + ox), toPx(az + (bz - az) * t + oz))
-          g.rotate(ang + (rand() - 0.5) * 0.35)
-          g.fillStyle = `rgb(${l},${l - 8},${l - 30})`
-          g.strokeStyle = 'rgba(120,95,60,0.6)'
-          g.lineWidth = Math.max(1, unit * 0.07)
-          const w = (0.66 + rand() * 0.14) * unit
-          const h = (0.52 + rand() * 0.14) * unit
-          g.beginPath()
-          g.roundRect(-w / 2, -h / 2, w, h, unit * 0.12)
-          g.fill()
-          g.stroke()
-          g.restore()
+      // Three courses of slabs of uneven length, their joints never in line.
+      for (const row of [-1, 0, 1]) {
+        let at = row * 0.3
+        while (at < len + 0.4) {
+          const l = 0.75 + rand() * 0.65
+          const t = (at + l / 2) / len
+          const off = row * 0.98 + (rand() - 0.5) * 0.12
+          slab(ax + (bx - ax) * t - Math.sin(ang) * off, az + (bz - az) * t + Math.cos(ang) * off, ang + (rand() - 0.5) * 0.12, l, 0.92 + rand() * 0.14)
+          at += l + 0.04
         }
       }
     }
@@ -343,10 +390,13 @@ export function groundTexture(size = 1024): Texture {
   return releaseAfterUpload(t)
 }
 
-/** Olive trees and cypresses round the homestead (outside the fence, off the lane). */
-export function placeYardTrees(): { olive: { m: Matrix4[]; c: Color[] }; cypress: { m: Matrix4[]; c: Color[] } } {
+/** Date palms in the yard (x, z, size), clear of the spots and the paths. */
+export const YARD_PALMS: [number, number, number][] = [[-9, -21.5, 1.05], [9, -22.6, 0.95], [-14.2, 11.6, 0.9], [12, 4.4, 1], [-10.4, 18.6, 0.9], [16.4, 14.6, 0.95], [25.4, -8, 1], [-35.8, 3, 0.95]]
+
+/** Olive trees, cypresses and palms round the homestead (outside the fence, off the lane). */
+export function placeYardTrees(): { olive: { m: Matrix4[]; c: Color[] }; cypress: { m: Matrix4[]; c: Color[] }; palm: { m: Matrix4[]; c: Color[] } } {
   const rand = rng(57)
-  const out = { olive: { m: [] as Matrix4[], c: [] as Color[] }, cypress: { m: [] as Matrix4[], c: [] as Color[] } }
+  const out = { olive: { m: [] as Matrix4[], c: [] as Color[] }, cypress: { m: [] as Matrix4[], c: [] as Color[] }, palm: { m: [] as Matrix4[], c: [] as Color[] } }
   const up = new Vector3(0, 1, 0)
   const spots: [number, number][] = []
   let tries = 0
@@ -364,12 +414,18 @@ export function placeYardTrees(): { olive: { m: Matrix4[]; c: Color[] }; cypress
   spots.forEach(([x, z], i) => {
     const cypress = i % 5 === 0
     const s = cypress ? 0.8 + rand() * 0.4 : 0.85 + rand() * 0.5
-    const set = cypress ? out.cypress : out.olive
+    const palm = i % 14 === 3
+    const set = palm ? out.palm : cypress ? out.cypress : out.olive
     set.m.push(new Matrix4().compose(new Vector3(x, groundAt(x, z), z), new Quaternion().setFromAxisAngle(up, rand() * 6.3), new Vector3(s, s, s)))
     // Greener than the city's dusty olives.
     const k = 0.9 + rand() * 0.2
-    set.c.push(cypress ? new Color(k, k, k) : new Color(k * 0.8, k * 1.05, k * 0.62))
+    set.c.push(cypress || palm ? new Color(k, k, k) : new Color(k * 0.84, k * 1.04, k * 0.7))
   })
+  // Date palms inside the fence, as the homestead has always had them.
+  for (const [x, z, s] of YARD_PALMS) {
+    out.palm.m.push(new Matrix4().compose(new Vector3(x, 0, z), new Quaternion().setFromAxisAngle(up, rand() * 6.3), new Vector3(s, s, s)))
+    out.palm.c.push(new Color(1, 1, 1))
+  }
   return out
 }
 
@@ -498,6 +554,16 @@ export const YARD_PROPS: { prop: PropId; x: number; z: number; ry?: number; hous
   { prop: 'bench', x: -3.5, z: -30.5, ry: 0.1, house: 10 },
   { prop: 'flowers', x: 20.5, z: -26, ry: 2, house: 11 },
   { prop: 'tree', x: 28, z: -12, ry: 0.4, house: 12 },
+  { prop: 'pots', x: 4, z: 7, ry: 0.3, house: 1 },
+  { prop: 'hay', x: -19, z: 21, ry: 0.6, house: 2 },
+  { prop: 'border', x: -6, z: -5, ry: 0.2, house: 3 },
+  { prop: 'border', x: 7, z: -10.4, ry: -0.2, house: 4 },
+  { prop: 'shade', x: 6.4, z: 1, ry: -0.3, house: 5 },
+  { prop: 'pots', x: -11, z: 4.6, ry: 1.7, house: 5 },
+  { prop: 'border', x: 19, z: 21, ry: 0.8, house: 6 },
+  { prop: 'pots', x: 9.4, z: -17, ry: 2.4, house: 7 },
+  { prop: 'border', x: -4, z: 27, ry: 1.5, house: 8 },
+  { prop: 'hay', x: 30.6, z: 8.4, ry: 2, house: 9 },
 ]
 
 const propCache = new Map<number, BufferGeometry>()

@@ -13,14 +13,14 @@ import { STREETS, type StreetSeg } from './streets'
  */
 
 const LIFT = { plaza: 0.16, main: 0.13, street: 0.09, alley: 0.07 }
-const KERB = { w: 0.34, h: 0.26 }
+const KERB = { w: 0.42, h: 0.13 }
 const PAVE = {
-  plaza: '#efe4c8',
-  main: '#e2d2ae',
-  mainOut: '#d8c6a0',
-  street: '#d6c198',
-  alley: '#cbb48a',
-  kerb: C.limeDark,
+  plaza: '#f3ead4',
+  main: '#ead9b6',
+  mainOut: '#dcc7a0',
+  street: '#d9bf92',
+  alley: '#c9a878',
+  kerb: C.lime,
 }
 
 /** Two triangles over four corners (x, y, z), wound so the face looks along `want`. */

@@ -1,7 +1,7 @@
 import { BufferGeometry } from 'three'
 import { Geo } from './geo'
 import { C } from './palette'
-import { drawHouse, HOUSE_YARD } from './models'
+import { blob, drawHouse, HOUSE_YARD } from './models'
 import { rng } from './space'
 
 /**
@@ -35,7 +35,15 @@ export function houseGeometries(): BufferGeometry[] {
 export function freeLotGeometry(): BufferGeometry {
   const g = new Geo(rng(9))
   g.box(0, -3, 0, 7, 3.05, 7, C.limeDark, { jitter: 0.02 })
-  g.box(0, 0, 0, 6.8, 0.1, 6.8, '#d7b886', { jitter: 0.02 })
+  // A small meadow gone wild: patches of grass and earth, flowers, a fig sapling.
+  g.box(0, 0, 0, 6.8, 0.1, 6.8, '#a3b35c', { jitter: 0.02 })
+  g.poly([[-2.6, -1.2], [-0.4, -2.4], [1.9, -1.9], [2.3, 0.4], [0.2, 1.3], [-2, 0.8]], 0, 0.14, '#cfae76')
+  g.poly([[-2.9, 1.7], [-1.2, 1.4], [-0.6, 2.7], [-2.5, 2.9]], 0, 0.14, '#8ba348')
+  g.poly([[1, 1.6], [2.8, 1.2], [2.7, 2.8], [1.3, 2.9]], 0, 0.14, '#8ba348')
+  for (let i = 0; i < 3; i++) g.cone(-2.7 + ((i * 1.73) % 5.4), 0.1, 2.9 - ((i * 1.31) % 2) - (i % 3 === 0 ? 4 : 0), 0.13, 0.55 + (i % 3) * 0.15, i % 2 ? '#7f9a3c' : '#a8ad55', 3)
+  for (let i = 0; i < 4; i++) g.cone(-2.6 + ((i * 2.17) % 5.2), 0.14, 2.7 - ((i * 0.83) % 1.7), 0.12, 0.2, ['#f4efe4', '#d65a8a', '#f0c03c', '#c9a3e0'][i % 4], 4, { jitter: 0 })
+  g.cyl(-2, 0.1, -2, 0.07, 0.1, 0.9, C.trunk, 4)
+  blob(g, -2, 1.25, -2, 0.62, 0.5, 0.6, '#6f9a3c')
   for (const [x, z, w, d] of [[0, -3.3, 6.8, 0.3], [0, 3.3, 6.8, 0.3], [-3.3, 0, 0.3, 6.8], [3.3, 0, 0.3, 6.8]]) g.box(x, 0, z, w, 0.32, d, C.lime)
   for (const [x, z] of [[-3.3, -3.3], [3.3, -3.3], [-3.3, 3.3], [3.3, 3.3]]) g.box(x, 0, z, 0.16, 1.1, 0.16, C.wood, { jitter: 0 })
   for (let i = 0; i < 5; i++) g.box(1.6 + (i % 3) * 0.45, 0.1 + (i > 2 ? 0.35 : 0), -1.6 + (i % 2) * 0.4, 0.45, 0.35, 0.4, C.lime, { ry: i })

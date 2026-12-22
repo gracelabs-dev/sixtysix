@@ -58,9 +58,9 @@ const clamp01 = (v: number) => Math.min(1, Math.max(0, v))
 
 const SAND = hex('#c9a268')
 const DUST = hex('#d6b47c')
-const GRASS = hex('#8fa04e')
-const LUSH = hex('#7b9444')
-const OLIVE = hex('#7f8f45')
+const GRASS = hex('#93ad4e')
+const LUSH = hex('#7a9c40')
+const OLIVE = hex('#86a048')
 const DRY = hex('#bea56a')
 const VALLEY = hex('#6f7f3e')
 const ROCK = hex('#a98d65')
@@ -152,6 +152,18 @@ export function groundTexture(size = 2048): Texture {
     g.fill()
   }
 
+  // Tufts and wild flowers in the grass in and just outside the city.
+  for (let i = 0; i < 7000; i++) {
+    const x = cx + (rand() * 2 - 1) * rx * 1.12
+    const z = cz + (rand() * 2 - 1) * rz * 1.12
+    if (wallSpace(x, z).e > 1.12 || noise(x, z) < 0.56) continue
+    const flower = i % 4 === 0
+    g.fillStyle = flower ? ['#f7f0de', '#e2648f', '#f2c53d'][i % 3] : i % 2 ? 'rgba(90,126,44,0.5)' : 'rgba(186,200,110,0.5)'
+    g.beginPath()
+    g.ellipse(toPx(x), toPx(z), (flower ? 0.13 : 0.2 + rand() * 0.5) * unit, (flower ? 0.13 : 0.18) * unit, 0, 0, Math.PI * 2)
+    g.fill()
+  }
+
   // 4. A pale yard under every open lot (the city's plan; free ones too).
   for (const { r, lot } of OPEN_LOTS) {
     const sz = (2 * r.hw + 0.6) * unit
@@ -160,6 +172,28 @@ export function groundTexture(size = 2048): Texture {
     g.roundRect(toPx(r.x) - sz / 2, toPx(r.z) - sz / 2, sz, sz, 1.2 * unit)
     g.fill()
   }
+
+  // … and what grows there: grass and wild flowers, on every third plot rows of barley.
+  OPEN_LOTS.forEach(({ r }, i) => {
+    const h = r.hw + 0.1
+    if (i % 3 === 1) {
+      for (let k = -h + 0.4; k < h; k += 0.8) {
+        g.fillStyle = 'rgba(122,88,48,0.4)'
+        g.fillRect(toPx(r.x - h), toPx(r.z + k), 2 * h * unit, 0.36 * unit)
+        g.fillStyle = i % 2 ? 'rgba(222,188,92,0.75)' : 'rgba(126,160,64,0.8)'
+        for (let x = -h + 0.1; x < h; x += 0.32) g.fillRect(toPx(r.x + x), toPx(r.z + k - 0.2 - rand() * 0.15), 0.2 * unit, 0.42 * unit)
+      }
+      return
+    }
+    for (let k = 0; k < 46; k++) {
+      const x = toPx(r.x + (rand() * 2 - 1) * h)
+      const y = toPx(r.z + (rand() * 2 - 1) * h)
+      g.fillStyle = k < 26 ? ['rgba(98,134,48,0.55)', 'rgba(168,184,92,0.5)'][k % 2] : ['#f7f0de', '#e2648f', '#f2c53d', '#cda6e6'][k % 4]
+      g.beginPath()
+      g.ellipse(x, y, (k < 26 ? 0.3 + rand() * 0.4 : 0.13) * unit, (k < 26 ? 0.2 : 0.13) * unit, 0, 0, Math.PI * 2)
+      g.fill()
+    }
+  })
 
   // 5. A soft worn edge under the paved streets (built in roads.ts), so they read from far away too.
   g.lineCap = 'round'

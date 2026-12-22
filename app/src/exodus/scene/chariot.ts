@@ -3,7 +3,7 @@ import { Geo, place } from '../../world/city3d/geo'
 import { rng } from '../../world/city3d/space'
 import type { Run } from '../sim'
 import type { Particles, Puff } from './fx'
-import { loft, type Ring } from './loft'
+import { loft, type Ring } from '../../world/city3d/shapes'
 import { E } from './props'
 
 /**

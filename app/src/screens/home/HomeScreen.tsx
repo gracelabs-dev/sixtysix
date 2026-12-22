@@ -274,6 +274,7 @@ function HomeScene({ plot, now, seen }: { plot: PlotState; now: number; seen: Re
   const findSheep = usePlotStore((s) => s.findSheep)
   const say = usePlotStore((s) => s.say)
   const username = useAccountStore((s) => s.account?.username ?? '')
+  const covered = usePlotStore((s) => !!s.selected || !!s.templeOpen || !!s.workOpen)
   // Today's lost sheep hides in the hills round the homestead: where, until it is found.
   const sheep = sheepError(plot, now) ? undefined : sheepPlace(username, now, SHEEP_PLACES.length)
   return (
@@ -283,6 +284,7 @@ function HomeScene({ plot, now, seen }: { plot: PlotState; now: number; seen: Re
       plot={plot}
       now={now}
       seen={seen}
+      covered={covered}
       sheep={sheep}
       onSheep={async () => {
         if (await findSheep()) {

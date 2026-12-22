@@ -35,42 +35,51 @@ function mottle(g: CanvasRenderingContext2D, w: number, h: number, n: number, ra
   }
 }
 
-/** Ashlar: courses of dressed blocks in running bond, 4 courses × 3 blocks per repeat. */
+/** Ashlar: courses of dressed blocks of uneven length and tone, each with a drafted margin, six courses per repeat. */
 export function stoneTexture(): Texture {
-  const W = 256
+  const W = 512
   const [c, g] = canvas(W)
   const rand = rng(7)
-  g.fillStyle = '#efe6d2'
+  // The joints, seen between the blocks.
+  g.fillStyle = '#c0a680'
   g.fillRect(0, 0, W, W)
   const rows = 6
   const rh = W / rows
+  const TONES = [[246, 236, 212], [234, 221, 193], [240, 226, 204], [226, 212, 184], [250, 243, 226], [232, 224, 206]]
   for (let r = 0; r < rows; r++) {
-    const cols = 3
-    const cw = W / cols
-    const off = r % 2 ? cw / 2 : 0
-    for (let k = -1; k < cols; k++) {
-      const x = k * cw + off
-      const l = 228 + Math.floor(rand() * 24)
-      g.fillStyle = `rgb(${l},${l - 8 - Math.floor(rand() * 6)},${l - 26 - Math.floor(rand() * 8)})`
-      g.fillRect(x + 2, r * rh + 2, cw - 4, rh - 4)
-      // A lit top edge and a shaded bottom edge per block.
-      g.fillStyle = 'rgba(255,255,245,0.35)'
-      g.fillRect(x + 2, r * rh + 2, cw - 4, 3)
-      g.fillStyle = 'rgba(80,55,30,0.18)'
-      g.fillRect(x + 2, r * rh + rh - 5, cw - 4, 3)
+    // Block ends along the course; joints never line up with the course below.
+    const ends: number[] = []
+    let x = (r % 2 ? 0.5 : 0) * 110 + rand() * 40
+    const start = x
+    while (x < start + W - 80) {
+      ends.push(x)
+      x += 92 + rand() * 88
+    }
+    ends.push(start + W)
+    for (let k = 0; k + 1 < ends.length; k++) {
+      const w = ends[k + 1] - ends[k]
+      const [cr, cg, cb] = TONES[Math.floor(rand() * TONES.length)]
+      // Drawn twice, so a block crossing the edge comes back in on the other side.
+      for (const x0 of [ends[k], ends[k] - W]) {
+        const [bx, by, bw, bh] = [x0 + 2.5, r * rh + 2.5, w - 5, rh - 5]
+        g.fillStyle = `rgb(${cr - 14},${cg - 15},${cb - 17})`
+        g.beginPath()
+        g.roundRect(bx, by, bw, bh, 5)
+        g.fill()
+        g.fillStyle = `rgb(${cr},${cg},${cb})`
+        g.beginPath()
+        g.roundRect(bx + 6, by + 6, bw - 12, bh - 12, 6)
+        g.fill()
+        g.fillStyle = 'rgba(255,255,248,0.5)'
+        g.fillRect(bx + 4, by, bw - 8, 4)
+        g.fillStyle = 'rgba(92,64,36,0.24)'
+        g.fillRect(bx + 4, by + bh - 6, bw - 8, 6)
+      }
     }
   }
-  mottle(g, W, W, 500, rand, 3, 0.12)
-  // Mortar joints.
-  g.strokeStyle = 'rgba(110,80,50,0.45)'
-  g.lineWidth = 2
-  for (let r = 0; r <= rows; r++) {
-    g.beginPath()
-    g.moveTo(0, r * rh)
-    g.lineTo(W, r * rh)
-    g.stroke()
-  }
-  return tex(c)
+  mottle(g, W, W, 1100, rand, 5, 0.1)
+  mottle(g, W, W, 1600, rand, 1.6, 0.16)
+  return tex(c, true, 8)
 }
 
 /** Lime plaster and mud: soft blotches, no joints. */
@@ -121,13 +130,15 @@ export function contactTexture(): Texture {
   for (let j = 0; j < W; j++) {
     for (let i = 0; i < W; i++) {
       // 0 at the quad's edge, 1 from CONTACT_INNER of the way in.
-      const e = Math.min(i, j, W - 1 - i, W - 1 - j) / (W / 2)
-      const t = Math.min(1, e / (1 - CONTACT_INNER))
+      const u = Math.abs((i + 0.5) / (W / 2) - 1)
+      const v = Math.abs((j + 0.5) / (W / 2) - 1)
+      const e = 1 - (u ** 4 + v ** 4) ** 0.25
+      const t = Math.min(1, Math.max(0, e) / (1 - CONTACT_INNER))
       const k = (j * W + i) * 4
       img.data[k] = 46
       img.data[k + 1] = 34
       img.data[k + 2] = 30
-      img.data[k + 3] = 255 * 0.5 * t * t * (3 - 2 * t)
+      img.data[k + 3] = 255 * 0.42 * t * t * (3 - 2 * t)
     }
   }
   g.putImageData(img, 0, 0)

@@ -32,6 +32,11 @@ export interface Bridge {
   onResume: (() => void) | null
   /** The scene's box (My Home toggles its tag classes on it). */
   root: HTMLElement | null
+  /** My Home: a tapped or emptied building gives a little bounce; a tapped date palm sways (YardFx.tsx). */
+  bump?: (spot: string) => void
+  shakePalm?: (i: number) => void
+  /** The city: a tap on the Temple sends its doves up (CityFx.tsx). */
+  rouse?: () => void
   /** Ask for a frame (the canvas renders on demand): after moving the camera from code. */
   invalidate: () => void
 }

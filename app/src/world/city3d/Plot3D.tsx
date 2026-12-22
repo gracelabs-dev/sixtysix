@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas } from '@react-three/fiber'
 import { ACESFilmicToneMapping, PCFShadowMap } from 'three'
-import { FIELD_IDS, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId } from '@sixtysix/shared'
+import { FIELD_IDS, levelDef, MATERIAL_INFO, SPOTS, VALLEY, checkUpgrade, type BuildingId, type FieldId, type Material } from '@sixtysix/shared'
 import { useLocale, useT } from '../../i18n'
 import { PZ_REVEAL } from '../../tutorial/anchor'
 import { useTutorialStore } from '../../tutorial/store'
@@ -11,6 +11,7 @@ import type { PlotSceneProps } from '../plotProps'
 import { useYardActors } from '../yard'
 import { sayLine, type FigureId } from '../life/figures'
 import { reducedMotion } from '../life/sim'
+import { playSfx } from '../../game/sfx'
 import { DevStats } from './DevStats'
 import { DprMonitor } from './DprMonitor'
 import { EXPOSURE, newBridge, type LabelSpec } from './bridge'
@@ -40,7 +41,7 @@ interface Props extends PlotSceneProps {
   onLost?: () => void
 }
 
-export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep }: Props) {
+export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, className, idleDays = 0, onLost, sheep, onSheep, covered = false }: Props) {
   const t = useT()
   const locale = useLocale((s) => s.locale)
   const bridge = useMemo(() => newBridge(), [])
@@ -111,6 +112,46 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     return () => el.removeEventListener(PZ_REVEAL, onReveal)
   }, [bridge, still])
 
+  // What was waiting and is gone has just been collected: "+N" flies up from each place, which gives a bounce.
+  const stock = Object.fromEntries([
+    ...SPOTS.map((s) => {
+      const { waiting, icon } = spotStatus(s, levels, plot, seen)
+      return [s, { n: waiting, icon, of: levelDef(s, levels[s])?.make?.material }]
+    }),
+    ...FIELD_IDS.map((f) => {
+      const c = plot?.crops?.[f]
+      return [f, c && c.readyAt <= now && !c.raid ? { n: c.amount, icon: MATERIAL_INFO[c.crop].icon, of: c.crop } : { n: 0, icon: '' }]
+    }),
+  ]) as Record<string, { n: number; icon: string; of?: Material }>
+  const stockKey = Object.entries(stock).map(([k, s]) => `${k}${s.n}`).join()
+  const before = useRef<{ stock: typeof stock; have: Partial<Record<Material, number>> } | null>(null)
+  const pending = useRef<Record<string, { n: number; icon: string; key: number }>>({})
+  const [gains, setGains] = useState<Record<string, { n: number; icon: string; key: number }>>({})
+  useEffect(() => {
+    const old = before.current
+    const have = { ...plot?.inventory }
+    before.current = { stock, have }
+    if (!old) return
+    // Only what reached the store counts: a fire or raiders empty a place too.
+    for (const [k, was] of Object.entries(old.stock)) {
+      if (was.n < 1 || !was.of || stock[k].n >= was.n || (have[was.of] ?? 0) <= (old.have[was.of] ?? 0)) continue
+      pending.current[k] = { n: was.n - stock[k].n, icon: was.icon, key: Date.now() }
+    }
+  }, [stockKey]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    const got = pending.current
+    if (covered || !Object.keys(got).length) return
+    pending.current = {}
+    Object.keys(got).forEach((k) => bridge.bump?.(k))
+    setGains((g) => ({ ...g, ...got }))
+  }, [stockKey, covered, bridge])
+  const gain = (id: string) =>
+    gains[id] && (
+      <span key={gains[id].key} className="p3-gain" aria-hidden="true">
+        +{gains[id].n} {gains[id].icon}
+      </span>
+    )
+
   const onCreated = useContextLost(onLost)
 
   const say = async (id: string, fig: FigureId) => {
@@ -129,9 +170,17 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const a = bridge.pickFigure?.(x, y)
     if (a) return void say(a.id, a.fig)
     const id = labelAt(bridge, e)
-    if (id) return onSelect?.(id as BuildingId)
+    if (id) {
+      bridge.bump?.(id)
+      return onSelect?.(id as BuildingId)
+    }
     const hit = bridge.pickScene?.(x, y)
     if (hit?.kind === 'spot' && hit.id === 'sheep') return onSheep?.()
+    if (hit?.kind === 'spot' && hit.id.startsWith('palm:')) {
+      playSfx('runLand')
+      return bridge.shakePalm?.(Number(hit.id.slice(5)))
+    }
+    if (hit?.kind === 'spot') bridge.bump?.(hit.id)
     if (hit?.kind === 'spot') onSelect?.(hit.id as BuildingId)
   })
 
@@ -144,6 +193,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const { level, build, waiting, icon, isNew } = spotStatus(b, levels, plot, seen)
     return (
       <div key={spot} ref={ref} className="c3-tag p3-tag" data-tour={b === 'house' ? 'home-house' : undefined} title={level ? levelName(b, level) : undefined} style={{ display: 'none' }}>
+        {gain(spot)}
         <div className={`p3-stack ps-tagspot ${b === 'house' ? 'house' : ''} ${level ? '' : 'empty'}`}>
           {plot?.damage?.[b] && !build && <span className="p3-ribbon raid">🔥 {t('home.scene.damaged')}</span>}
           {isNew && !build && <span className="p3-ribbon new">{t('home.scene.new')}</span>}
@@ -187,6 +237,7 @@ export default function Plot3D({ levels, plot, now = 0, seen, onSelect, onGift, 
     const named = !crop || !!build
     return (
       <div key={b} ref={ref} className="c3-tag p3-tag" title={level ? levelName(b, level) : undefined} style={{ display: 'none' }}>
+        {gain(b)}
         <div className={`p3-stack ps-tagspot p3-valley ${level ? '' : 'empty'}`}>
           {crop && !build && ripe && crop.raid && <span className="p3-ribbon new">{t('home.round.raidTag')}</span>}
           {crop && !build && ripe && !crop.raid && (

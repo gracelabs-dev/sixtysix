@@ -1,7 +1,9 @@
 import { BufferGeometry, Color, Matrix4, Quaternion, Vector3 } from 'three'
 import { Geo } from './geo'
+import { blob } from './models'
 import { C } from './palette'
 import { landmarkRects, OPEN_LOTS, PLAZA, rectDist, wallRects, type Rect } from './plan'
+import { drawPalm, loft } from './shapes'
 import { GROUND, HALF, heightAt, rng, wallSpace } from './space'
 import { streetClearance } from './streets'
 
@@ -15,17 +17,24 @@ import { streetClearance } from './streets'
 
 export function oliveGeometry(): BufferGeometry {
   const g = new Geo(rng(21))
-  g.cyl(0, -0.5, 0, 0.22, 0.34, 2.2, C.trunk, 4)
-  g.cyl(0.2, 1.5, 0.1, 1.5, 1.7, 1.3, C.olive, 6)
-  g.cone(0.1, 2.8, 0, 1.4, 1.0, C.olive, 6)
+  g.cyl(0, -0.5, 0, 0.2, 0.36, 2.3, C.trunk, 4)
+  blob(g, -0.45, 2.05, 0.2, 1.3, 0.95, 1.25, C.olive, 1)
+  blob(g, 0.6, 2.1, -0.35, 1.15, 0.9, 1.2, '#84915a', 2)
+  blob(g, 0.1, 2.75, 0.05, 1.15, 0.85, 1.1, '#a0ac74', 3)
   return g.build(3)
 }
 
 export function cypressGeometry(): BufferGeometry {
   const g = new Geo(rng(23))
   g.cyl(0, -0.5, 0, 0.18, 0.22, 1.4, C.trunk, 4)
-  g.cone(0, 0.6, 0, 1.0, 6.2, C.cypress, 6)
-  g.cone(0, 2.4, 0, 0.75, 5.4, '#5a7a3f', 6)
+  loft(g, [[0, 0.45, 0, 0.35, 0.35], [0.04, 1.3, 0, 0.95, 0.95], [-0.05, 3.2, 0.04, 0.92, 0.92], [0.05, 5.4, 0, 0.58, 0.58], [0, 7.7, 0, 0.05, 0.05]], ['#3f5b2c', '#4a6a34', '#577a3d', '#668b48'], { sides: 6 })
+  return g.build(3)
+}
+
+/** A date palm (My Home's yard and hills). */
+export function palmGeometry(): BufferGeometry {
+  const g = new Geo(rng(25))
+  drawPalm(g, rng(26), 5.6)
   return g.build(3)
 }
 
@@ -37,6 +46,21 @@ export interface TreeSet {
 
 /** Crown radius per unit of a tree's scale. */
 const CROWN = { olive: 1.95, cypress: 1.05 }
+
+/** Kitchen gardens in the bigger gaps between the streets, inside the wall: their middles (buildings.ts draws them, trees keep off). */
+export const GARDENS: [number, number][] = (() => {
+  const out: [number, number][] = []
+  const built = [...landmarkRects().map((l) => l.r), PLAZA]
+  const near = (x: number, z: number, by: number) =>
+    built.some((r) => rectDist(r, x, z) < by) || OPEN_LOTS.some(({ r }) => Math.abs(r.x - x) < 12 && Math.abs(r.z - z) < 12 && rectDist(r, x, z) < by) || streetClearance(x, z) < by
+  for (let z = -HALF; z <= HALF; z += 1.5) {
+    for (let x = -HALF; x <= HALF; x += 1.5) {
+      if (wallSpace(x, z).e > 0.88 || near(x, z, 2.2) || out.some(([a, b]) => Math.hypot(a - x, b - z) < 6)) continue
+      out.push([x, z])
+    }
+  }
+  return out
+})()
 
 export function placeTrees(): TreeSet {
   const rand = rng(77)
@@ -67,7 +91,7 @@ export function placeTrees(): TreeSet {
   const out: TreeSet = { olive: { matrices: [], colors: [], radius: [] }, cypress: { matrices: [], colors: [], radius: [] } }
   /** Plants a tree if it fits there. */
   const add = (kind: 'olive' | 'cypress', x: number, z: number, s: number) => {
-    if (!ok(x, z, CROWN[kind] * s)) return
+    if (!ok(x, z, CROWN[kind] * s) || GARDENS.some(([a, b]) => Math.hypot(a - x, b - z) < 2.2 + CROWN[kind] * s)) return
     const m = new Matrix4().compose(new Vector3(x, heightAt(x, z), z), new Quaternion().setFromAxisAngle(new Vector3(0, 1, 0), rand() * Math.PI * 2), new Vector3(s, s * (0.85 + rand() * 0.3), s))
     out[kind].matrices.push(m)
     out[kind].radius.push(CROWN[kind] * s)
@@ -82,6 +106,16 @@ export function placeTrees(): TreeSet {
     const s = 0.75 + rand() * 0.35
     if (e > 0.935 && e < 0.975) add('cypress', x, z, s)
     else if (e > 1.035 && e < 1.11) add(rand() < 0.7 ? 'olive' : 'cypress', x, z, s)
+  }
+  // Shade in the open strips between the streets, inside the wall.
+  const shade: [number, number][] = []
+  for (let i = 0; i < 2600; i++) {
+    const x = (rand() * 2 - 1) * HALF
+    const z = (rand() * 2 - 1) * HALF
+    if (wallSpace(x, z).e > 0.92 || shade.some(([a, b]) => Math.hypot(a - x, b - z) < 4.2)) continue
+    const n = out.olive.matrices.length + out.cypress.matrices.length
+    add(rand() < 0.75 ? 'olive' : 'cypress', x, z, 0.62 + rand() * 0.3)
+    if (out.olive.matrices.length + out.cypress.matrices.length > n) shade.push([x, z])
   }
   // Groves on the terraces beyond the painted square, in loose rows.
   for (let i = 0; i < 1500; i++) {

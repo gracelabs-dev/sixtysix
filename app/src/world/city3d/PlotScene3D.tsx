@@ -32,14 +32,15 @@ import { earGeometry, FIELD_3D, FIELD_D, FIELD_W, fieldBedGeometry, MAX_EARS, MA
 import { gfxTier, QUALITY } from './quality'
 import { CITY_SKY, setSky, skyDome, type SkyMesh } from './sky'
 import { groundMaterial } from './terrain'
-import { bushGeometry, FENCE_CORNERS, FENCE_PATHS, FIG_UNITS, grassTuftGeometry, NAMES_AT, placeYardGreens, placeYardWeeds, groundAt, groundGeometry, groundTexture, placeYardTrees, PLOT_BOUNDS, PLOT_MIN_DIST, PLOT_START_POLAR, PLOT_START_Z, plotMaxDist, plotStartDist, PX, R, SPOT_3D, TOWER, YARD_3D, GROUND, yardPropsGeometry } from './plotSpace'
+import { bushGeometry, FENCE_CORNERS, FENCE_PATHS, FIG_UNITS, grassTuftGeometry, NAMES_AT, placeYardGreens, placeYardWeeds, groundAt, groundGeometry, groundTexture, placeYardTrees, PLOT_BOUNDS, PLOT_MIN_DIST, PLOT_START_POLAR, PLOT_START_Z, plotMaxDist, plotStartDist, PX, R, SPOT_3D, TOWER, YARD_3D, YARD_PALMS, GROUND, yardPropsGeometry } from './plotSpace'
 import { configureRig, useDisposeOnUnmount } from './rig'
 import { weedGeometry } from './houses'
 import { Geo, setInstances } from './geo'
 import { C } from './palette'
 import { contactTexture, glowTexture, groundDetailTexture, plasterTexture, stoneTexture } from './textures'
 import { Townsfolk3D, type FolkSpace } from './Townsfolk3D'
-import { cypressGeometry, oliveGeometry } from './trees'
+import { YardFx } from './YardFx'
+import { cypressGeometry, oliveGeometry, palmGeometry } from './trees'
 
 /**
  * My Home in 3D, inside the <Canvas>, in the city's manner (its sky, its light
@@ -113,7 +114,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
   )
   const ground = useMemo(() => groundGeometry(), [])
   const trees = useMemo(() => placeYardTrees(), [])
-  const treeGeo = useMemo(() => ({ olive: oliveGeometry(), cypress: cypressGeometry() }), [])
+  const treeGeo = useMemo(() => ({ olive: oliveGeometry(), cypress: cypressGeometry(), palm: palmGeometry() }), [])
   const greens = useMemo(() => placeYardGreens(), [])
   const greenGeo = useMemo(() => ({ tuft: grassTuftGeometry(), bush: bushGeometry() }), [])
 
@@ -142,7 +143,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
     const sky = skyRef.current
     if (sky) setSky(sky, { ...CITY_SKY, ...light.sky, haze: light.haze, sunDir: light.sun })
     ;(scene.fog as Fog | null)?.color.set(light.haze)
-    lampMat.opacity = light.lamps
+    lampMat.opacity = light.lamps * 0.55
     gl.shadowMap.needsUpdate = true
     invalidate()
   }, [light, scene, gl, lampMat, invalidate])
@@ -181,6 +182,20 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
       invalidate()
     }
   }, [levels, still, invalidate])
+
+  // A tapped or emptied building gives a little bounce.
+  const bump = useRef<{ spot: Spot; t0: number } | null>(null)
+  useEffect(() => {
+    bridge.bump = (id) => {
+      if (still || !(id in SPOT_3D)) return
+      if (bump.current) groups.current[bump.current.spot]?.scale.set(1, 1, 1)
+      bump.current = { spot: id as Spot, t0: performance.now() / 1000 }
+      invalidate()
+    }
+    return () => {
+      bridge.bump = undefined
+    }
+  }, [bridge, still, invalidate])
 
   const ringGeo = useMemo(() => new RingGeometry(0.85, 1, 48).rotateX(-Math.PI / 2), [])
   const ringMat = useMemo(() => new MeshBasicMaterial({ color: '#ffd76a', transparent: true, opacity: 0, depthWrite: false, side: DoubleSide, blending: AdditiveBlending }), [])
@@ -222,6 +237,14 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
           m.position.set(at.x, 1, at.z)
           m.updateMatrixWorld()
           m.userData.spot = id
+          return m
+        }),
+        // The date palms: from the trunk's foot to the crown.
+        YARD_PALMS.map(([x, z, s], i) => {
+          const m = new Mesh(new BoxGeometry(2, 6.6 * s, 2), new MeshBasicMaterial())
+          m.position.set(x, 3.3 * s, z)
+          m.updateMatrixWorld()
+          m.userData.spot = `palm:${i}`
           return m
         }),
         // The lost sheep: a generous box, so a thumb finds it.
@@ -271,7 +294,8 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
 
   // ── A soft shade on the ground under every building and bed, and a lamp by each door at dusk and at night ──
   const flatGeo = useMemo(() => new PlaneGeometry(1, 1).rotateX(-Math.PI / 2), [])
-  const contactMat = useMemo(() => new MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), [])
+  // (Low, and with no depth offset: under the buildings' own floors, not over them.)
+  const contactMat = useMemo(() => new MeshBasicMaterial({ map: contactTexture(), transparent: true, depthWrite: false }), [])
   const flameMat = useMemo(() => new MeshBasicMaterial({ color: new Color().setRGB(2.2, 0.95, 0.22) }), [])
   const flameGeo = useMemo(() => new BoxGeometry(0.2, 0.3, 0.2), [])
   const contactMesh = useRef<InstancedMesh>(null)
@@ -288,7 +312,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
       const p = SPOT_3D[spot]
       const [w, d] = FOOTPRINT[spot]
       const q = new Quaternion().setFromAxisAngle(up, p.ry)
-      if (spot !== 'wall') contacts.push(new Matrix4().compose(new Vector3(p.x, 0.05, p.z), q, new Vector3(w * 1.35, 1, d * 1.35)))
+      if (spot !== 'wall') contacts.push(new Matrix4().compose(new Vector3(p.x, 0.03, p.z), q, new Vector3(w * 1.42, 1, d * 1.42)))
       if (spot === 'well' || spot === 'grove' || spot === 'fold') continue
       // The lamp hangs by the front (+z, turned with the building).
       const fx = p.x + Math.sin(p.ry) * (d / 2 + 0.5) + Math.cos(p.ry) * (w / 4)
@@ -361,12 +385,14 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
   // ── Trees round the homestead ──
   const oliveMesh = useRef<InstancedMesh>(null)
   const cypressMesh = useRef<InstancedMesh>(null)
+  const palmMesh = useRef<InstancedMesh>(null)
   const tuftMesh = useRef<InstancedMesh>(null)
   const bushMesh = useRef<InstancedMesh>(null)
   useLayoutEffect(() => {
     for (const [mesh, set] of [
       [oliveMesh.current, trees.olive],
       [cypressMesh.current, trees.cypress],
+      [palmMesh.current, trees.palm],
       [tuftMesh.current, greens.tufts],
       [bushMesh.current, greens.bushes],
     ] as const) {
@@ -458,6 +484,20 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
       el.style.transform = `translate3d(${sx.toFixed(1)}px, ${sy.toFixed(1)}px, 0) scale(${scale.toFixed(3)})`
       el.style.zIndex = String(10000 - Math.round(d * 10))
     }
+    // The tap's bounce: squashed, then settling.
+    const b = bump.current
+    if (b && pop.current?.spot !== b.spot) {
+      const t = (performance.now() / 1000 - b.t0) / 0.5
+      const g = groups.current[b.spot]
+      if (t >= 1) {
+        bump.current = null
+        g?.scale.set(1, 1, 1)
+      } else {
+        const k = Math.sin(t * Math.PI * 3) * 0.09 * (1 - t) ** 1.5
+        g?.scale.set(1 + k * 0.6, 1 - k, 1 + k * 0.6)
+      }
+      invalidate()
+    } else if (b) bump.current = null
     // The finishing burst.
     const p = pop.current
     if (p) {
@@ -570,6 +610,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
 
       <instancedMesh ref={oliveMesh} args={[treeGeo.olive, mats.plain, trees.olive.m.length]} castShadow receiveShadow />
       <instancedMesh ref={cypressMesh} args={[treeGeo.cypress, mats.plain, trees.cypress.m.length]} castShadow receiveShadow />
+      <instancedMesh ref={palmMesh} args={[treeGeo.palm, mats.plain, trees.palm.m.length]} castShadow receiveShadow />
       <instancedMesh ref={tuftMesh} args={[greenGeo.tuft, mats.plain, greens.tufts.m.length]} receiveShadow />
       <instancedMesh ref={bushMesh} args={[greenGeo.bush, mats.plain, greens.bushes.m.length]} castShadow receiveShadow />
 
@@ -578,6 +619,7 @@ export const PlotScene3D = memo(function PlotScene3D({ levels, building, labels,
       <mesh ref={ring} geometry={ringGeo} material={ringMat} visible={false} renderOrder={3} />
       <instancedMesh ref={dust} args={[dustGeo, dustMat, DUST]} visible={false} frustumCulled={false} renderOrder={4} />
 
+      <YardFx levels={levels} bridge={bridge} still={still} palms={palmMesh} light={period === 'night' ? 0.28 : 0.95} />
       <Townsfolk3D actors={actors} roads={YARD_3D.graph} bridge={bridge} still={still} space={SPACE} />
     </>
   )

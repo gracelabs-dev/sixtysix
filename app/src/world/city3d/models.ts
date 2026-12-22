@@ -1,7 +1,8 @@
-import { BufferGeometry, Color, IcosahedronGeometry, Matrix4, PlaneGeometry, type ColorRepresentation } from 'three'
+import { BufferGeometry, Color, CylinderGeometry, IcosahedronGeometry, Matrix4, PlaneGeometry, type ColorRepresentation } from 'three'
 import type { YardSpot } from '@sixtysix/shared'
 import { Geo, place, type PartOpts } from './geo'
 import { C } from './palette'
+import { leafy, lit, loft } from './shapes'
 import { rng } from './space'
 
 /**
@@ -38,26 +39,44 @@ function plate(g: Geo, size: number, color: string = C.earth) {
   g.box(0, 0, 0, size, 0.14, size, color, { jitter: 0.03 })
 }
 
-const ICO = new IcosahedronGeometry(1, 0)
+/** Rounded by its normals, dark below and sunlit on top, for the same twenty triangles. */
+const ICO = (() => {
+  const g = new IcosahedronGeometry(1, 0)
+  lit(g, '#ffffff', 0.66, 1.16)
+  g.setAttribute('normal', g.getAttribute('position').clone())
+  return g
+})()
 /** A lumpy round thing (a bush, a heap, a crown of leaves): an icosahedron squashed to rx × ry × rz, centred at y. */
 export function blob(g: Geo, x: number, y: number, z: number, rx: number, ry: number, rz: number, color: ColorRepresentation, ry0 = 0) {
-  g.add(ICO, place(x, y, z, { ry: ry0 }).multiply(new Matrix4().makeScale(rx, ry, rz)), color, 0.08)
+  g.addShaded(ICO, place(x, y, z, { ry: ry0 }).multiply(new Matrix4().makeScale(rx, ry, rz)), color, 0.08)
 }
 
 /** An olive tree, s = size (1 = a grown tree in a court). */
-function olive(g: Geo, x: number, z: number, s = 1) {
-  g.cyl(x, 0.1, z, 0.12 * s, 0.18 * s, 1.3 * s, C.trunk, 5)
-  g.cyl(x, 1.1 * s, z, 0.9 * s, 1.0 * s, 0.9 * s, C.olive, 7)
-  g.cone(x, 1.95 * s, z, 0.8 * s, 0.6 * s, C.olive, 7)
+function olive(g: Geo, x: number, z: number, s = 1, rich = false) {
+  if (!rich) {
+    g.cyl(x, 0.1, z, 0.12 * s, 0.18 * s, 1.3 * s, C.trunk, 5)
+    blob(g, x - 0.2 * s, 1.55 * s, z, 0.95 * s, 0.6 * s, 0.9 * s, C.olive, x)
+    blob(g, x + 0.35 * s, 1.95 * s, z + 0.1 * s, 0.75 * s, 0.52 * s, 0.75 * s, '#9dab70', z)
+    return
+  }
+  // An old, twisted trunk forking under a crown in clumps.
+  loft(g, [[x + 0.06 * s, -0.05, z, 0.3 * s, 0.28 * s], [x, 0.35 * s, z, 0.17 * s, 0.17 * s], [x - 0.08 * s, 0.8 * s, z + 0.04 * s, 0.15 * s, 0.14 * s], [x - 0.3 * s, 1.4 * s, z, 0.07 * s, 0.07 * s]], '#7d6347', { sides: 6 })
+  loft(g, [[x - 0.05 * s, 0.7 * s, z, 0.11 * s, 0.11 * s], [x + 0.35 * s, 1.4 * s, z + 0.1 * s, 0.06 * s, 0.06 * s]], '#7d6347', { sides: 5 })
+  const crown: [number, number, number, number, string][] = [[-0.5, 1.5, 0.15, 0.62, '#8c9d5e'], [0.5, 1.5, -0.25, 0.64, '#7f9254'], [0.1, 1.45, 0.55, 0.58, '#97a86a'], [-0.05, 1.95, -0.05, 0.7, '#a3b277']]
+  crown.forEach(([dx, y, dz, r, c], i) => leafy(g, x + dx * s, y * s, z + dz * s, r * s, r * 0.72 * s, r * s, c, 1, i === 3 ? 1 : 0))
 }
 
-/** A water jar. */
-const jar = (g: Geo, x: number, z: number, s = 1, color: string = C.mud) => {
-  g.cyl(x, 0.1, z, 0.22 * s, 0.3 * s, 0.55 * s, color, 7)
-  g.cyl(x, 0.1 + 0.55 * s, z, 0.12 * s, 0.22 * s, 0.2 * s, color, 7)
+/** A water jar: a round belly, a narrow neck, two handles. */
+const jar = (g: Geo, x: number, z: number, s = 1, color: string = '#b9693f') => {
+  const ring = (y: number, r: number): [number, number, number, number, number] => [x, 0.06 + y * s, z, r * s, r * s]
+  loft(g, [ring(0, 0.13), ring(0.22, 0.3), ring(0.42, 0.32), ring(0.6, 0.2), ring(0.7, 0.1), ring(0.8, 0.12), ring(0.86, 0.17)], [color, color, '#d98a55', color, color, '#d98a55'], { sides: 10 })
+  for (const k of [-1, 1]) g.box(x + k * 0.2 * s, 0.06 + 0.56 * s, z, 0.05 * s, 0.24 * s, 0.06 * s, color, { rz: k * 0.5, jitter: 0 })
 }
-/** A sack of grain. */
-const sack = (g: Geo, x: number, z: number, ry = 0) => g.cyl(x, 0.08, z, 0.26, 0.34, 0.6, '#d8c49a', 6, { ry })
+/** A sack of grain, tied at the neck. */
+const sack = (g: Geo, x: number, z: number, ry = 0) => {
+  const lean = Math.sin(ry * 3 + x) * 0.06
+  loft(g, [[x, 0.04, z, 0.3, 0.26], [x, 0.24, z, 0.36, 0.31], [x + lean, 0.48, z, 0.27, 0.24], [x + lean, 0.6, z, 0.09, 0.09], [x + lean * 1.5, 0.74, z, 0.17, 0.14]], ['#c9b283', '#dcc89c', '#e4d2aa', '#c9b283'], { sides: 9 })
+}
 /** A log lying along x (or turned by ry). */
 const log = (g: Geo, x: number, y: number, z: number, len: number, r = 0.16, ry = 0) => g.cyl(x, y - len / 2 + r, z, r, r, len, C.wood, 6, { rz: Math.PI / 2, ry })
 /** A stack of bricks. */
@@ -562,8 +581,32 @@ export function drawHouse(g: Geo, level: number) {
 
 // ── The well: dug pit → stone-lined → pulley and trough → covered with a cistern → cistern with channels ──
 
+/** My Home's own house, finished with what the city's hundreds of houses can't afford: climbing vines, tubs of flowers, a lamp and a woodpile. */
+function dressHouse(g: Geo, level: number) {
+  if (level === 1) {
+    // Guy ropes and pegs, and the goats' milk hanging to churn.
+    for (const [x, z, k] of [[-2.1, 1.7, -1], [2.1, 1.7, 1], [-2.1, -2.1, -1], [2.1, -2.1, 1]] as const) g.box(x + k * 0.45, 0.2, z, 0.03, 1.3, 0.03, C.cream, { rz: k * 0.95, jitter: 0 })
+    jar(g, -2.4, 0.9, 0.9)
+    sack(g, 2.4, 0.4)
+    return
+  }
+  if (level === 2) return
+  // Where the front corners are: the stone house's own, then the courtyard house's wings.
+  const size = [7.4, 7.6, 8, 8.4, 8.6, 8.8][Math.min(5, level - 4)]
+  const [hx, hz] = level === 3 ? [2.5, 1.8] : [size / 2 - 0.3, size / 2 - 0.3]
+  for (const k of level === 3 || level >= 7 ? [-1, 1] : [-1]) {
+    // A vine up the corner, in flower, out of a tub.
+    for (let i = 0; i < 9; i++) leafy(g, k * (hx - 0.1 - (i % 3) * 0.13), 0.45 + i * 0.27, hz + 0.06, 0.34 - i * 0.012, 0.25, 0.2, i % 2 ? '#6f9a3c' : '#86ad4c', 1, 0)
+    for (let i = 0; i < 9; i++) blob(g, k * (hx - (i % 3) * 0.2), 0.8 + i * 0.26, hz + 0.24, 0.08, 0.08, 0.06, k > 0 ? '#d65a8a' : '#f4efe4')
+    g.cyl(k * (hx - 0.2), 0.12, hz + 0.18, 0.34, 0.26, 0.42, '#b9693f', 9)
+    // Beam ends under the roof.
+    const w = level === 3 ? hx : size * 0.3
+    for (let i = 0; i < 4; i++) g.cyl(k * (hx - ((i + 0.5) / 4) * w), level === 3 ? 2.95 : 2.75, hz + 0.1, 0.075, 0.075, 0.4, C.woodDark, 6, { rx: Math.PI / 2 })
+  }
+}
+
 function well(g: Geo, level: number, rand: () => number) {
-  g.box(0, 0, 0, 4.6, 0.08, 4.6, '#cfae78', { jitter: 0.02 })
+  yardFloor(g, 4.6, 4.6, '#d8bb88')
   if (level === 1) {
     for (let i = 0; i < 9; i++) {
       const a = (i / 9) * Math.PI * 2
@@ -575,9 +618,12 @@ function well(g: Geo, level: number, rand: () => number) {
     return
   }
   // A round stone well-head with water deep inside.
-  g.cyl(0, 0.05, 0, 1.0, 1.05, 0.85, C.lime, 12)
+  for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) {
+    const a = ((i + (r % 2) / 2) / 12) * Math.PI * 2
+    g.box(Math.sin(a) * 0.92, 0.05 + r * 0.28, Math.cos(a) * 0.92, 0.5, 0.27, 0.3, ['#e6cf9f', '#d3b887', '#f0dfb8'][(i * 5 + r) % 3], { ry: a, jitter: 0.08 })
+  }
   g.cyl(0, 0.84, 0, 0.78, 0.78, 0.04, C.water, 12)
-  g.cyl(0, 0.9, 0, 1.08, 1.08, 0.08, C.limeLight, 12)
+  for (let i = 0; i < 12; i++) g.box(Math.sin(i * 0.5236) * 0.94, 0.88, Math.cos(i * 0.5236) * 0.94, 0.52, 0.12, 0.4, C.limeLight, { ry: i * 0.5236, jitter: 0.06 })
   if (level === 2) {
     // A rope and a bucket on the rim.
     g.cyl(0.85, 0.98, 0.2, 0.17, 0.13, 0.3, C.woodDark, 6)
@@ -598,7 +644,7 @@ function well(g: Geo, level: number, rand: () => number) {
   }
   // A little roof over the well, and a cistern beside it.
   for (const [x, z] of [[-1.15, -1.1], [1.15, -1.1], [-1.15, 1.1], [1.15, 1.1]]) g.box(x, 0.05, z, 0.16, 2.4, 0.16, C.wood, { jitter: 0 })
-  g.prism(0, 2.5, 0, 3.0, 1.0, 2.8, C.tile)
+  tiledRoof(g, 0, 2.5, 0, 3.0, 1.0, 2.8, C.tile)
   g.box(-1.7, 0.05, -0.6, 1.6, 0.6, 2.6, C.lime)
   g.box(-1.7, 0.6, -0.6, 1.3, 0.04, 2.3, C.water, { jitter: 0 })
   if (level === 4) return
@@ -615,7 +661,7 @@ function well(g: Geo, level: number, rand: () => number) {
 
 function store(g: Geo, level: number) {
   if (level === 1) {
-    g.box(0, 0, 0, 3.8, 0.08, 3.8, '#cfae78')
+    yardFloor(g, 3.8, 3.8, '#d8bb88')
     g.cyl(0, 0.05, 0, 1.1, 1.2, 0.35, C.limeDark, 10)
     g.cyl(0, 0.38, 0, 0.95, 1.05, 0.12, C.mud, 10)
     sack(g, 1.5, 0.6)
@@ -625,10 +671,9 @@ function store(g: Geo, level: number) {
   }
   if (level === 2) {
     // Two beehive silos of mud brick, a ladder and sacks.
-    g.box(0, 0, 0, 4.4, 0.1, 3.6, '#cfae78')
+    yardFloor(g, 5, 4.2, '#d8bb88')
     for (const [x, z, s] of [[-0.9, -0.3, 1], [1.1, 0.1, 0.85]] as const) {
-      g.cyl(x, 0.08, z, 0.95 * s, 1.05 * s, 1.9 * s, C.mud, 10)
-      g.cone(x, 0.08 + 1.9 * s, z, 0.98 * s, 1.0 * s, C.mudDark, 10)
+      clayDome(g, x, z, 1.04 * s, 2.9 * s, ['#c3935e', '#cf9f69', '#c3935e', '#b98a56', '#a87b4b'])
       g.box(x, 1.4 * s, z + 0.92 * s, 0.4, 0.4, 0.06, C.dark, { jitter: 0 })
     }
     g.box(-0.9, 0.08, 0.95, 0.5, 2.2, 0.08, C.wood, { rx: -0.28, jitter: 0 })
@@ -638,9 +683,10 @@ function store(g: Geo, level: number) {
   }
   if (level === 3) {
     // A timber barn under a pitched roof, its big doors open.
-    g.box(0, 0, 0, 5, 0.12, 4.2, '#cfae78')
+    yardFloor(g, 5.6, 4.8, '#d8bb88')
     g.box(0, 0.1, -0.2, 4.4, 2.3, 3.4, C.wood)
-    g.prism(0, 2.4, -0.2, 4.8, 1.4, 3.8, C.woodDark)
+    for (let i = 0; i < 12; i++) if (Math.abs(i - 5.5) > 1.6) g.box(-2.05 + i * 0.373, 0.1, 1.52, 0.33, 2.3, 0.06, i % 2 ? '#96653a' : '#7d5230', { jitter: 0.08 })
+    tiledRoof(g, 0, 2.4, -0.2, 4.9, 1.4, 4, '#a86a3c')
     g.box(0, 0.1, 1.53, 1.6, 1.9, 0.06, C.dark, { jitter: 0 })
     g.box(-1.15, 0.1, 1.85, 0.7, 1.9, 0.08, C.woodDark, { ry: -0.7, jitter: 0 })
     g.box(1.15, 0.1, 1.85, 0.7, 1.9, 0.08, C.woodDark, { ry: 0.7, jitter: 0 })
@@ -654,7 +700,8 @@ function store(g: Geo, level: number) {
   const d = big ? 4 : 3.6
   g.box(0, 0, 0.3, w + 0.8, 0.14, d + 1.6, C.limeDark, { jitter: 0.03 })
   g.box(0, 0.12, -0.3, w, 2.9, d, big ? C.limeLight : C.lime)
-  flatRoof(g, 0, 3.02, -0.3, w, d, C.roof, big ? C.limeLight : C.lime)
+  ashlar(g, 0, 0.12, -0.3, w, 2.9, d, big ? '#fbf1d8' : '#f0dfb8', big ? '#dcc59a' : '#d3b887')
+  homeRoof(g, 0, 3.02, -0.3, w, d, C.roof, big ? C.limeLight : C.lime)
   door(g, 0, d / 2 - 0.3, 1.1, 2.0, big ? C.cedar : C.woodDark)
   for (const x of [-w / 2 + 0.9, w / 2 - 0.9]) windowAt(g, x, 2.1, d / 2 - 0.3, 0.4, 0.3)
   sack(g, -w / 2 + 0.4, d / 2 + 0.5)
@@ -667,6 +714,114 @@ function store(g: Geo, level: number) {
     // Grain heaped in the yard, as in the seven good years.
     blob(g, w / 2 + 0.2, 0.2, -1.2, 0.8, 0.55, 0.8, '#e0c26a')
   }
+}
+
+// ── Richer parts, for the models drawn once each (My Home's yard; the city's houses use the cheap ones above) ──
+
+/** The beaten-earth floor a building stands on: a rounded patch edged with stones at the back and sides, a few slabs in front. */
+function yardFloor(g: Geo, w: number, d: number, color: string, h = 0.08) {
+  const r = rng(Math.round(w * 31 + d * 17))
+  const pts: [number, number][] = []
+  const N = 26
+  for (let i = 0; i < N; i++) {
+    const a = (i / N) * Math.PI * 2
+    const [c, s] = [Math.cos(a), Math.sin(a)]
+    const k = 1.02 + r() * 0.035
+    pts.push([(w / 2) * Math.sign(c) * Math.abs(c) ** 0.42 * k, (d / 2) * Math.sign(s) * Math.abs(s) ** 0.42 * k])
+  }
+  g.poly(pts, 0, h, color)
+  pts.forEach(([x, z], i) => {
+    if (z > d * 0.3 && Math.abs(x) < w * 0.36) return
+    const [ax, az] = pts[(i + N - 1) % N]
+    const [bx, bz] = pts[(i + 1) % N]
+    const ry = -Math.atan2(bz - az, bx - ax)
+    g.box(x * 0.98, 0, z * 0.98, 0.42 + r() * 0.2, 0.13 + r() * 0.12, 0.26 + r() * 0.08, r() < 0.5 ? C.lime : C.limeDark, { ry: ry + (r() - 0.5) * 0.3, jitter: 0.1 })
+  })
+  for (let i = 0; i < 6; i++) g.box((r() - 0.5) * w * 0.6, h, d * (0.3 + r() * 0.14), 0.4 + r() * 0.2, 0.025, 0.34 + r() * 0.14, r() < 0.5 ? '#dfcaa0' : '#cdb68c', { ry: r() * 3, jitter: 0.06 })
+}
+
+/** Dressed stone on the front and sides of a wall block (as Geo.box takes it): corner stones and blocks a shade apart. */
+function ashlar(g: Geo, x: number, y: number, z: number, w: number, h: number, d: number, light: string = '#f0dfb8', dark: string = '#d3b887') {
+  const r = rng(Math.round(w * 13 + h * 71 + d * 7))
+  for (const [ry, len, off] of [[0, w, d / 2], [Math.PI / 2, d, w / 2], [-Math.PI / 2, d, w / 2]] as const) {
+    const [ox, oz, ax, az] = wallDirs(ry)
+    for (let k = 0; k < len * h * 0.75; k++) {
+      const bw = 0.4 + r() * 0.4
+      const u = (r() - 0.5) * (len - bw - 0.3)
+      const row = Math.floor(r() * (h / 0.36 - 0.5))
+      panel(g, x + ox * (off + 0.015) + ax * u, y + 0.08 + row * 0.36, z + oz * (off + 0.015) + az * u, bw, 0.29, r() < 0.55 ? light : dark, { ry })
+    }
+  }
+  for (const k of [-1, 1]) for (let i = 0; i * 0.42 < h - 0.3; i++) g.box(x + k * (w / 2 - (i % 2 ? 0.14 : 0.22)), y + i * 0.42, z + d / 2 - 0.1, i % 2 ? 0.34 : 0.5, 0.36, 0.28, light, { jitter: 0.07 })
+}
+
+/** A flat roof with beam ends under it, and a mat, jars and drying fruit on it. */
+function homeRoof(g: Geo, x: number, y: number, z: number, w: number, d: number, color: string = C.roof, wall: string = C.lime) {
+  flatRoof(g, x, y, z, w, d, color, wall)
+  const n = Math.max(2, Math.round(w / 0.62))
+  for (let i = 0; i < n; i++) g.cyl(x + ((i + 0.5) / n - 0.5) * w, y - 0.36, z + d / 2 + 0.12, 0.075, 0.075, 0.42, C.woodDark, 6, { rx: Math.PI / 2 })
+  matRoll(g, x - w * 0.24, y + 0.32, z - d * 0.2, Math.min(1.4, w * 0.4), 0.2)
+  if (w > 2.4) {
+    pot(g, x + w * 0.34, y + 0.3, z - d * 0.22, 1.1, '#b9693f')
+    lying(g, x + w * 0.08, y + 0.33, z + d * 0.08, w * 0.24, d * 0.38, '#e8d9b4', 0.1)
+    for (let i = 0; i < 8; i++) blob(g, x + w * (0 + (i % 4) * 0.055), y + 0.39, z + d * (0 + Math.floor(i / 4) * 0.16), 0.1, 0.07, 0.1, i % 3 ? '#c0662c' : '#7a3a5c', i)
+  }
+}
+
+/** Roof tiles: ribs running down a slab (as Geo.slope takes it) towards +z, or -z with `back`. */
+function ribs(g: Geo, x: number, y: number, z: number, w: number, h: number, d: number, color: string, back = false) {
+  const n = Math.round(w / 0.3)
+  const tilt = Math.atan2(h, d) * (back ? -1 : 1)
+  const len = Math.hypot(h, d)
+  for (let i = 0; i <= n; i++) {
+    const m = place(x + (i / n - 0.5) * (w - 0.12), y + h / 2, z, { rx: tilt }).multiply(new Matrix4().makeRotationX(Math.PI / 2)).multiply(new Matrix4().makeScale(1, len + 0.08, 1))
+    g.add(TILE, m, color, 0.12)
+  }
+}
+const TILE = new CylinderGeometry(0.085, 0.1, 1, 6)
+
+/** A pitched roof of clay tiles (as Geo.prism takes it). */
+function tiledRoof(g: Geo, x: number, y: number, z: number, w: number, h: number, d: number, color: string) {
+  g.prism(x, y, z, w, h, d, color)
+  ribs(g, x, y + 0.05, z + d / 4, w, h, d / 2, color)
+  ribs(g, x, y + 0.05, z - d / 4, w, h, d / 2, color, true)
+  g.cyl(x, y + h - w / 2 + 0.03, z, 0.13, 0.13, w + 0.1, '#d06a42', 7, { rz: Math.PI / 2 })
+}
+
+/** A roof of reeds and branches: bundles side by side, their ends uneven (x, z its middle, y its underside). */
+function reeds(g: Geo, x: number, y: number, z: number, w: number, d: number, tilt = 0) {
+  const r = rng(Math.round(w * 19 + d * 23))
+  const n = Math.round(w / 0.26)
+  for (let i = 0; i < n; i++) {
+    const m = place(x + ((i + 0.5) / n - 0.5) * w, y + 0.1 + r() * 0.05, z + (r() - 0.5) * 0.16, { rx: tilt + (r() - 0.5) * 0.04, ry: (r() - 0.5) * 0.08 }).multiply(new Matrix4().makeRotationX(Math.PI / 2)).multiply(new Matrix4().makeScale(1.75, d + r() * 0.35, 1.2))
+    g.add(TILE, m, ['#b9a558', '#cdb96c', '#a8964c', '#c4ad62'][i % 4], 0.1)
+  }
+  for (const k of [-0.3, 0.3]) g.box(x, y + 0.2 - Math.sin(tilt) * k * d, z + k * d, w + 0.1, 0.07, 0.07, C.woodDark, { rx: tilt, jitter: 0 })
+}
+
+/** A smooth clay dome, banded, standing at (x, z): radius r, height h. */
+function clayDome(g: Geo, x: number, z: number, r: number, h: number, colours: readonly string[]) {
+  loft(g, [[x, 0, z, r * 1.06, r * 1.06], [x, h * 0.3, z, r * 1.02, r * 1.02], [x, h * 0.55, z, r * 0.9, r * 0.9], [x, h * 0.78, z, r * 0.64, r * 0.64], [x, h * 0.94, z, r * 0.32, r * 0.32], [x, h, z, r * 0.1, r * 0.1]], colours, { sides: 14 })
+}
+
+/** An arched, sooty mouth with a fire in it, facing +z at z. */
+function fireMouth(g: Geo, x: number, z: number, s: number) {
+  for (let i = 0; i <= 6; i++) {
+    const a = (i / 6) * Math.PI
+    g.box(x + Math.cos(a) * 0.4 * s, 0.06 + Math.sin(a) * 0.4 * s, z, 0.2 * s, 0.17 * s, 0.24, i % 2 ? '#9a6a4a' : '#b98562', { rz: a, jitter: 0.08 })
+  }
+  g.cyl(x, 0.12, z + 0.02, 0.36 * s, 0.36 * s, 0.1, '#2a1a12', 12, { rx: Math.PI / 2, jitter: 0 })
+  blob(g, x, 0.17, z + 0.1, 0.24 * s, 0.13 * s, 0.1, EMBER)
+  blob(g, x + 0.05 * s, 0.28 * s, z + 0.1, 0.12 * s, 0.17 * s, 0.07, '#ffd36a')
+}
+
+/** Where smoke rises from a building at a level (its own frame), or null. */
+export function smokeOf(spot: Spot, level: number): [number, number, number] | null {
+  if (level < 1) return null
+  if (spot === 'bake') return level >= 3 ? [1.3, 4.2, -1.5] : [-0.7, 2.2, 0.3]
+  if (spot === 'kiln') return level >= 3 ? [-1.1, 2.7, -0.5] : level === 2 ? [0, 2.7, -0.5] : null
+  if (spot === 'smithy') return level >= 3 ? [-0.9, 4.1, -1.85] : [-0.6, 1.3, -0.6]
+  return null
 }
 
 // ── The workshop: bench → shop → lathe → apprentice → master's workshop ──
@@ -684,7 +839,7 @@ function logPile(g: Geo, x: number, z: number, n = 3) {
 }
 
 function workshop(g: Geo, level: number) {
-  g.box(0, 0, 0, 5, 0.08, 4, '#c9a46c', { jitter: 0.02 })
+  yardFloor(g, 5.4, 4.4, '#d3b27c')
   // Wood shavings on the ground.
   g.box(0.3, 0.08, 0.9, 1.6, 0.02, 0.9, '#e6cf8f', { ry: 0.3, jitter: 0.05 })
   if (level === 1) {
@@ -702,7 +857,10 @@ function workshop(g: Geo, level: number) {
   g.box(0, 0.05, -1.5, w, 2.4, 0.4, wall)
   g.box(-w / 2 + 0.2, 0.05, -0.6, 0.4, 2.2, 1.8, wall)
   for (const x of [w / 2 - 0.15, 0.2]) g.box(x, 0.05, 0.5, 0.16, 2.0, 0.16, C.wood, { jitter: 0 })
-  g.slope(0, 2.0, -0.55, w + 0.4, 0.5, 2.4, 0.14, level >= 5 ? C.cedar : C.wood)
+  g.slope(0, 2.0, -0.55, w + 0.4, 0.5, 2.4, 0.1, level >= 5 ? C.cedar : C.wood)
+  if (stone) ribs(g, 0, 2.07, -0.55, w + 0.4, 0.5, 2.4, level >= 5 ? '#c4633a' : '#b9743f')
+  else reeds(g, 0, 2.18, -0.55, w + 0.4, 2.4, Math.atan2(0.5, 2.4))
+  if (stone) ashlar(g, 0, 0.05, -1.5, w, 2.4, 0.4)
   bench(g, 0.6, -0.4)
   logPile(g, -1.0, 1.4, level >= 4 ? 4 : 3)
   if (stone) {
@@ -713,7 +871,8 @@ function workshop(g: Geo, level: number) {
   if (level >= 4) {
     // The apprentice's room: a small stone house at the side.
     g.box(w / 2 + 0.9, 0.05, -0.8, 1.8, 2.3, 2.2, C.lime)
-    flatRoof(g, w / 2 + 0.9, 2.35, -0.8, 1.8, 2.2)
+    ashlar(g, w / 2 + 0.9, 0.05, -0.8, 1.8, 2.3, 2.2)
+    homeRoof(g, w / 2 + 0.9, 2.35, -0.8, 1.8, 2.2)
     door(g, w / 2 + 0.9, 0.3, 0.7, 1.5)
   }
   if (level >= 5) {
@@ -752,7 +911,7 @@ function fold(g: Geo, level: number, rand: () => number) {
   if (level >= 3) {
     // A shade of branches at the back.
     for (const [x, z] of [[-1.6, -r + 0.6], [0.2, -r + 0.6], [-1.6, -r + 1.8], [0.2, -r + 1.8]]) g.box(x, 0.05, z, 0.12, 1.7, 0.12, C.wood, { jitter: 0 })
-    g.box(-0.7, 1.72, -r + 1.2, 2.3, 0.14, 1.7, '#9a8a4a', { jitter: 0.08 })
+    reeds(g, -0.7, 1.72, -r + 1.2, 2.3, 1.7)
   }
   if (level >= 4) {
     // The shepherd's round hut, outside the gate.
@@ -792,7 +951,7 @@ function grove(g: Geo, level: number, rand: () => number) {
   for (const [x, z, s] of trees) {
     // A ring of earth round each trunk, then the tree.
     g.cyl(x, 0.05, z, 0.7 * s, 0.75 * s, 0.05, '#8f6e3e', 8)
-    olive(g, x + (rand() - 0.5) * 0.2, z + (rand() - 0.5) * 0.2, s * 1.25)
+    olive(g, x + (rand() - 0.5) * 0.2, z + (rand() - 0.5) * 0.2, s * 1.25, true)
   }
   if (level === 1) for (const [x, z] of trees) g.box(x + 0.35, 0.05, z, 0.06, 1.1, 0.06, C.wood, { jitter: 0 })
   if (level >= 3) oilPress(g, level === 3 ? 1.5 : 1.6, level === 3 ? 1.6 : 2.0)
@@ -814,16 +973,14 @@ function grove(g: Geo, level: number, rand: () => number) {
 // ── The brick kiln: clay pit → kiln → double kiln → brickworks ──
 
 function kilnDome(g: Geo, x: number, z: number, s = 1) {
-  g.cyl(x, 0.05, z, 1.05 * s, 1.15 * s, 1.0 * s, '#b8683f', 10)
-  g.cone(x, 1.05 * s, z, 1.08 * s, 1.1 * s, '#a85a35', 10)
-  g.cyl(x, 2.0 * s, z, 0.22 * s, 0.26 * s, 0.4 * s, '#8a4a2c', 6)
-  // The fire mouth, glowing.
-  g.box(x, 0.05, z + 1.0 * s, 0.55 * s, 0.55 * s, 0.2, C.dark, { jitter: 0 })
-  g.box(x, 0.08, z + 1.08 * s, 0.38 * s, 0.3 * s, 0.06, '#f08a2a', { jitter: 0 })
+  clayDome(g, x, z, 1.12 * s, 2.15 * s, ['#a85a35', '#b8683f', '#c4744a', '#b8683f', '#8f4b2d'])
+  g.cyl(x, 2.0 * s, z, 0.24 * s, 0.3 * s, 0.45 * s, '#8a4a2c', 9)
+  for (let i = 0; i < 11; i++) if (i > 0) g.box(x + Math.sin(i * 0.571) * 1.2 * s, 0, z + Math.cos(i * 0.571) * 1.2 * s, 0.5 * s, 0.24, 0.24, i % 2 ? '#c47a4a' : '#a85a35', { ry: i * 0.571, jitter: 0.08 })
+  fireMouth(g, x, z + 1.08 * s, 0.95 * s)
 }
 
 function kiln(g: Geo, level: number) {
-  g.box(0, 0, 0, 5, 0.06, 4.4, '#b98a58', { jitter: 0.02 })
+  yardFloor(g, 5.2, 4.6, '#c49764', 0.06)
   if (level === 1) {
     // A clay pit, bricks drying in rows, a heap of straw.
     g.box(-0.8, 0.02, -0.4, 2.2, 0.06, 1.8, '#7a4a2a', { jitter: 0 })
@@ -840,7 +997,7 @@ function kiln(g: Geo, level: number) {
   if (level >= 4) {
     // A drying shed and more stacks: the brickworks.
     for (const [x, z] of [[2.6, -1.8], [2.6, 0.2], [0.8, -1.8], [0.8, 0.2]]) g.box(x + 0.2, 0.05, z - 0.4, 0.14, 1.8, 0.14, C.wood, { jitter: 0 })
-    g.box(1.9, 1.85, -1.2, 2.3, 0.12, 2.6, '#9a8a4a', { jitter: 0.06 })
+    reeds(g, 1.9, 1.85, -1.2, 2.3, 2.6)
     bricks(g, 1.9, -1.2, 2, 3)
     bricks(g, -2.0, -1.6, 4, 2)
   }
@@ -875,6 +1032,7 @@ function gate(g: Geo, level: number) {
   for (const x of [-h - pw / 2 + 0.3, h + pw / 2 - 0.3]) {
     g.box(x, 0, 0, pw, ph, 1.2, C.lime)
     g.box(x, ph, 0, pw + 0.2, 0.25, 1.4, C.limeLight)
+    ashlar(g, x, 0, 0, pw, ph, 1.2)
   }
   // Doors, swung open.
   g.box(-h + 0.75, 0.05, 0.8, 1.6, ph - 0.6, 0.12, C.woodDark, { ry: -1.0, jitter: 0.04 })
@@ -926,18 +1084,18 @@ function inFrame(g: Geo, x: number, z: number, ry: number, s: number, draw: () =
 /** A donkey facing +x: grey-brown, long ears, a pale muzzle. */
 function donkey(g: Geo, x: number, z: number, ry = 0, s = 1, packed = false) {
   const coat = '#8d7b68'
+  const dark = '#6f6052'
   inFrame(g, x, z, ry, s, () => {
-    for (const [lx, lz] of [[-0.42, -0.16], [-0.42, 0.16], [0.42, -0.16], [0.42, 0.16]]) g.box(lx, 0, lz, 0.13, 0.62, 0.13, '#6f6052', { jitter: 0 })
-    g.box(0, 0.58, 0, 1.2, 0.48, 0.46, coat)
-    g.box(0, 0.6, 0, 1.0, 0.2, 0.48, '#c9bba6', { jitter: 0 })
-    g.box(0.62, 0.92, 0, 0.3, 0.5, 0.3, coat, { rz: -0.5 })
-    g.box(0.9, 1.18, 0, 0.5, 0.26, 0.26, coat)
-    g.box(1.12, 1.16, 0, 0.14, 0.2, 0.22, '#e4d9c6', { jitter: 0 })
-    for (const ez of [-0.09, 0.09]) g.box(0.74, 1.4, ez, 0.07, 0.3, 0.07, '#6f6052', { jitter: 0 })
-    g.box(-0.62, 0.72, 0, 0.07, 0.36, 0.07, '#5a4c40', { rz: 0.35, jitter: 0 })
+    for (const [lx, lz] of [[-0.44, -0.15], [-0.44, 0.15], [0.42, -0.15], [0.42, 0.15]]) loft(g, [[lx, 0, lz, 0.075, 0.075], [lx, 0.1, lz, 0.05, 0.05], [lx + 0.02, 0.36, lz, 0.065, 0.065], [lx, 0.72, lz, 0.12, 0.1]], ['#3d342c', dark, coat], { sides: 6 })
+    loft(g, [[-0.66, 0.82, 0, 0.12, 0.16], [-0.42, 0.84, 0, 0.24, 0.27], [0, 0.8, 0, 0.26, 0.27], [0.42, 0.86, 0, 0.23, 0.26], [0.62, 1, 0, 0.14, 0.18]], coat, { sides: 9 })
+    loft(g, [[0.5, 0.94, 0, 0.14, 0.18], [0.74, 1.28, 0, 0.1, 0.13], [0.86, 1.42, 0, 0.1, 0.11]], coat, { sides: 8 })
+    loft(g, [[0.72, 1.45, 0, 0.1, 0.1], [0.92, 1.38, 0, 0.13, 0.14], [1.14, 1.22, 0, 0.09, 0.1], [1.24, 1.15, 0, 0.09, 0.08]], [coat, coat, '#e4d9c6'], { sides: 8 })
+    for (const ez of [-1, 1]) loft(g, [[0.78, 1.48, ez * 0.08, 0.04, 0.03], [0.74, 1.68, ez * 0.14, 0.06, 0.03], [0.7, 1.86, ez * 0.16, 0.01, 0.01]], dark, { sides: 5 })
+    loft(g, [[0.4, 1.12, 0, 0.03, 0.05], [0.66, 1.42, 0, 0.03, 0.08], [0.82, 1.54, 0, 0.03, 0.04]], '#4c4037', { sides: 5 })
+    loft(g, [[-0.68, 0.94, 0, 0.03, 0.03], [-0.8, 0.62, 0, 0.025, 0.025], [-0.8, 0.42, 0, 0.06, 0.05]], '#4c4037', { sides: 5 })
     if (packed) {
-      g.box(0, 1.06, 0, 0.5, 0.08, 0.56, C.madder, { jitter: 0 })
-      for (const pz of [-0.34, 0.34]) g.box(0, 0.62, pz, 0.5, 0.42, 0.22, '#d8c49a')
+      loft(g, [[-0.32, 0.85, 0, 0.27, 0.3], [0.3, 0.85, 0, 0.27, 0.3]], C.madder, { sides: 9 })
+      for (const pz of [-0.36, 0.36]) loft(g, [[-0.28, 0.82, pz, 0.13, 0.2], [0, 0.8, pz, 0.17, 0.25], [0.28, 0.82, pz, 0.13, 0.2]], '#d8c49a', { sides: 8 })
     }
   })
 }
@@ -945,17 +1103,20 @@ function donkey(g: Geo, x: number, z: number, ry = 0, s = 1, packed = false) {
 /** A camel facing +x: sand-coloured, one hump, a long neck. */
 function camel(g: Geo, x: number, z: number, ry = 0, s = 1, packed = false) {
   const coat = '#c9a36b'
+  const dark = '#ab864f'
   inFrame(g, x, z, ry, s, () => {
-    for (const [lx, lz] of [[-0.55, -0.2], [-0.55, 0.2], [0.55, -0.2], [0.55, 0.2]]) g.box(lx, 0, lz, 0.14, 1.15, 0.14, '#b08c58', { jitter: 0 })
-    g.box(0, 1.1, 0, 1.6, 0.62, 0.6, coat)
-    blob(g, -0.05, 1.86, 0, 0.5, 0.36, 0.3, '#b9925a')
-    g.box(0.86, 1.5, 0, 0.26, 1.0, 0.26, coat, { rz: -0.4 })
-    g.box(1.2, 2.3, 0, 0.56, 0.26, 0.26, coat)
-    g.box(1.44, 2.26, 0, 0.14, 0.18, 0.22, '#e3c996', { jitter: 0 })
-    g.box(-0.84, 1.3, 0, 0.06, 0.5, 0.06, '#a8844f', { rz: 0.3, jitter: 0 })
+    for (const [lx, lz] of [[-0.58, -0.19], [-0.58, 0.19], [0.55, -0.19], [0.55, 0.19]]) loft(g, [[lx + 0.03, 0, lz, 0.11, 0.1], [lx, 0.12, lz, 0.055, 0.055], [lx, 0.62, lz, 0.085, 0.085], [lx, 0.85, lz, 0.08, 0.08], [lx, 1.3, lz, 0.17, 0.14]], [dark, coat, coat, coat], { sides: 6 })
+    loft(g, [[-0.86, 1.4, 0, 0.13, 0.2], [-0.55, 1.45, 0, 0.29, 0.34], [0, 1.42, 0, 0.33, 0.36], [0.55, 1.45, 0, 0.28, 0.34], [0.86, 1.52, 0, 0.15, 0.2]], coat, { sides: 10 })
+    loft(g, [[-0.05, 1.6, 0, 0.42, 0.26], [-0.05, 1.92, 0, 0.27, 0.18], [-0.05, 2.12, 0, 0.09, 0.08]], '#b9925a', { sides: 9 })
+    loft(g, [[0.72, 1.45, 0, 0.17, 0.22], [1.06, 1.5, 0, 0.12, 0.15], [1.2, 1.9, 0, 0.09, 0.11], [1.24, 2.34, 0, 0.1, 0.11]], coat, { sides: 8 })
+    loft(g, [[1.12, 2.4, 0, 0.1, 0.1], [1.34, 2.42, 0, 0.13, 0.13], [1.58, 2.32, 0, 0.1, 0.1], [1.7, 2.26, 0, 0.09, 0.07]], [coat, coat, '#e3c996'], { sides: 8 })
+    for (const ez of [-0.09, 0.09]) g.cone(1.18, 2.48, ez, 0.045, 0.14, dark, 5, { jitter: 0 })
+    loft(g, [[-0.88, 1.5, 0, 0.03, 0.03], [-1, 1.05, 0, 0.025, 0.025], [-1, 0.86, 0, 0.06, 0.05]], dark, { sides: 5 })
     if (packed) {
-      g.box(-0.05, 1.7, 0, 0.9, 0.1, 0.7, C.indigo, { jitter: 0 })
-      for (const pz of [-0.42, 0.42]) g.box(-0.05, 1.2, pz, 0.7, 0.5, 0.24, '#d8c49a')
+      loft(g, [[-0.5, 1.5, 0, 0.32, 0.38], [0.42, 1.5, 0, 0.32, 0.38]], C.indigo, { sides: 10 })
+      loft(g, [[-0.05, 1.62, 0, 0.44, 0.28], [-0.05, 1.96, 0, 0.29, 0.2]], C.madder, { sides: 9 })
+      for (const pz of [-0.46, 0.46]) loft(g, [[-0.42, 1.38, pz, 0.15, 0.24], [0, 1.34, pz, 0.21, 0.31], [0.34, 1.38, pz, 0.15, 0.24]], '#d8c49a', { sides: 8 })
+      for (let i = 0; i < 5; i++) blob(g, 0.62 - i * 0.02, 1.2, -0.28 + i * 0.14, 0.05, 0.08, 0.05, i % 2 ? C.saffron : C.red)
     }
   })
 }
@@ -972,12 +1133,12 @@ function manger(g: Geo, x: number, z: number, ry = 0) {
 // ── The Stable: a donkey under a lean-to → two donkeys in a shed → a camel shed → a caravan yard ──
 
 function stable(g: Geo, level: number) {
-  g.box(0, 0, 0, 6, 0.06, 5, '#c7a873', { jitter: 0.02 })
+  yardFloor(g, 6.2, 5.2, '#cfb27e', 0.06)
   const hay = (x: number, z: number, k = 1) => blob(g, x, 0.36 * k, z, 0.7 * k, 0.5 * k, 0.6 * k, '#e0c26a')
   if (level === 1) {
     // Four posts and a roof of branches against the weather; a manger, a donkey.
     for (const [x, z] of [[-1.6, -1.7], [1.6, -1.7], [-1.6, 0.2], [1.6, 0.2]]) g.box(x, 0, z, 0.14, z < 0 ? 2.1 : 1.7, 0.14, C.wood, { jitter: 0 })
-    g.slope(0, 1.7, -0.75, 3.8, 0.45, 2.4, 0.14, '#9a8a4a', { jitter: 0.08 })
+    reeds(g, 0, 1.85, -0.75, 3.8, 2.4, Math.atan2(0.45, 2.4))
     manger(g, -0.7, -1.3)
     donkey(g, 0.3, -0.5, 2.6)
     hay(-2.2, 1.2)
@@ -989,7 +1150,7 @@ function stable(g: Geo, level: number) {
     // A mud-brick shed open to the front, two donkeys.
     g.box(0, 0.05, -1.9, 5, 2.2, 0.35, C.mud)
     for (const x of [-2.5, 2.5]) g.box(x, 0.05, -0.9, 0.35, 2.2, 2.3, C.mud)
-    g.box(0, 2.2, -0.9, 5.5, 0.22, 2.7, '#9a8a4a', { jitter: 0.06 })
+    reeds(g, 0, 2.2, -0.9, 5.5, 2.7)
     for (const x of [-0.9, 0.9]) g.box(x, 0.05, 0.25, 0.16, 2.15, 0.16, C.wood, { jitter: 0 })
     manger(g, -1.5, -1.3)
     manger(g, 1.2, -1.3)
@@ -1005,7 +1166,8 @@ function stable(g: Geo, level: number) {
   const w = big ? 5.6 : 5
   g.box(0, 0.05, -1.7, w, 2.9, 1.5, C.lime)
   for (const x of big ? [-1.4, 1.4] : [0]) g.box(x, 0.05, -0.93, big ? 1.9 : 2.6, 2.3, 0.06, C.dark, { jitter: 0 })
-  flatRoof(g, 0, 2.95, -1.7, w, 1.5)
+  ashlar(g, 0, 0.05, -1.7, w, 2.9, 1.5)
+  homeRoof(g, 0, 2.95, -1.7, w, 1.5)
   // An awning of cloth on poles in front of the bays.
   for (const x of [-w / 2 + 0.3, w / 2 - 0.3]) g.box(x, 0.05, 0.5, 0.12, 2.2, 0.12, C.wood, { jitter: 0 })
   g.slope(0, 2.2, -0.2, w - 0.2, 0.45, 1.6, 0.06, big ? C.indigo : C.madder, { jitter: 0.04 })
@@ -1029,10 +1191,8 @@ function stable(g: Geo, level: number) {
 
 /** A domed clay oven with a glowing mouth towards +z. */
 function oven(g: Geo, x: number, z: number, s = 1) {
-  g.cyl(x, 0.05, z, 0.8 * s, 0.9 * s, 0.5 * s, '#b98a62', 9)
-  g.cone(x, 0.5 * s, z, 0.82 * s, 0.75 * s, '#c79a70', 9)
-  g.box(x, 0.08, z + 0.8 * s, 0.5 * s, 0.42 * s, 0.14, C.dark, { jitter: 0 })
-  g.box(x, 0.1, z + 0.86 * s, 0.32 * s, 0.2 * s, 0.05, '#f08a2a', { jitter: 0 })
+  clayDome(g, x, z, 0.86 * s, 1.25 * s, ['#b98a62', '#c79a70', '#d3a87e', '#c79a70', '#a87c58'])
+  fireMouth(g, x, z + 0.8 * s, 0.8 * s)
 }
 /** A pair of millstones on a block. */
 function quern(g: Geo, x: number, z: number, s = 1) {
@@ -1051,7 +1211,7 @@ function loaves(g: Geo, x: number, z: number, n = 4, ry = 0) {
 }
 
 function bakehouse(g: Geo, level: number) {
-  g.box(0, 0, 0, 4.2, 0.08, 4.2, '#d4b27c', { jitter: 0.02 })
+  yardFloor(g, 4.4, 4.6, '#dcbf8c')
   if (level <= 2) {
     oven(g, -0.7, -0.8)
     quern(g, 1.1, -0.9)
@@ -1062,18 +1222,17 @@ function bakehouse(g: Geo, level: number) {
     logPile(g, -1.7, 0.2, 2)
     // A shade of reeds over the oven.
     for (const [x, z] of [[-1.7, -1.7], [0.3, -1.7], [-1.7, 0.1], [0.3, 0.1]]) g.box(x, 0.05, z, 0.1, 1.9, 0.1, C.wood, { jitter: 0 })
-    g.box(-0.7, 1.95, -0.8, 2.4, 0.1, 2.2, '#9a8a4a', { jitter: 0.08 })
+    reeds(g, -0.7, 1.95, -0.8, 2.4, 2.2)
     return
   }
   // A plastered bakehouse with a chimney; ovens in front; a donkey turning the mill (4).
   const big = level >= 4
   g.box(0, 0.05, -1.1, 3.6, 2.4, 1.8, C.plaster)
-  flatRoof(g, 0, 2.45, -1.1, 3.6, 1.8, C.roof, C.plaster)
+  homeRoof(g, 0, 2.45, -1.1, 3.6, 1.8, C.roof, C.plaster)
+  for (let i = 0; i < 9; i++) g.box(-1.75 + i * 0.44, 0.05, -0.16, 0.4, 0.3 + (i % 3) * 0.05, 0.12, i % 2 ? C.lime : C.limeDark, { jitter: 0.08 })
   door(g, -0.9, -0.2, 0.8, 1.7)
   windowAt(g, 0.8, 1.3, -0.2)
   g.box(1.3, 2.75, -1.5, 0.5, 1.3, 0.5, C.mudDark)
-  blob(g, 1.45, 4.4, -1.5, 0.4, 0.3, 0.4, '#d9d3cc')
-  blob(g, 1.75, 4.95, -1.45, 0.3, 0.24, 0.3, '#e6e1da')
   oven(g, 1.2, 0.5, 0.85)
   loaves(g, -1.2, 0.8, 5, 0.1)
   sack(g, -1.7, 1.6)
@@ -1212,7 +1371,7 @@ function vineyard(g: Geo, level: number, rand: () => number) {
   g.box(tx, 2.2, tz + 0.98, 0.4, 0.5, 0.05, C.dark, { jitter: 0 })
   g.box(tx - 0.2, 0.06, tz + 1.02, 0.6, 1.3, 0.05, C.dark, { jitter: 0 })
   for (const [px, pz] of [[-0.6, -0.6], [0.6, -0.6], [-0.6, 0.6], [0.6, 0.6]]) post(g, tx + px, 3.24, tz + pz, 1.3, C.wood)
-  g.box(tx, 4.5, tz, 1.6, 0.14, 1.6, '#9a8a4a', { jitter: 0.08 })
+  reeds(g, tx, 4.42, tz, 1.7, 1.7)
   if (level === 4) return
   // En-gedi: date palms by the spring, a booth for the harvest, baskets full.
   for (const [px, pz, s] of [[-3.8, 2.3, 1], [-1.1, 3.3, 0.8]] as const) {
@@ -1267,7 +1426,7 @@ function vat(g: Geo, x: number, z: number, dye: string) {
 const ROYAL = '#7a2a8c'
 
 function weaver(g: Geo, level: number) {
-  g.box(0, 0, 0, 5.8, 0.08, 4.8, '#cfae78', { jitter: 0.02 })
+  yardFloor(g, 5.9, 4.9, '#d8bb88')
   if (level === 1) {
     loom(g, -0.6, -0.6, C.madder)
     basket(g, 0.9, 0.5, '#f4efe4')
@@ -1279,6 +1438,7 @@ function weaver(g: Geo, level: number) {
     // The embroiderers' house: plastered, flat-roofed, cloth spread on the roof, a striped awning over the loom.
     g.box(-0.5, 0.06, -1.5, 4.2, 2.6, 1.6, C.plaster)
     flatRoof(g, -0.5, 2.66, -1.5, 4.2, 1.6, C.roof, C.plaster)
+    for (let i = 0; i < 7; i++) g.cyl(-2.3 + i * 0.6, 2.3, -0.58, 0.075, 0.075, 0.42, C.woodDark, 6, { rx: Math.PI / 2 })
     lying(g, -1.4, 3.0, -1.5, 1.4, 1.0, level >= 5 ? ROYAL : C.red, 0.1)
     lying(g, 0.5, 3.0, -1.4, 1.2, 0.9, C.saffron, -0.15)
     door(g, -1.9, -0.7, 0.8, 1.7)
@@ -1292,7 +1452,7 @@ function weaver(g: Geo, level: number) {
     g.box(-0.4, 0.06, -1.9, 3.6, 2.6, 0.3, C.mud)
     g.box(-2.05, 0.06, -1.3, 0.3, 2.4, 1.2, C.mud)
     post(g, 1.25, 0.06, -0.55, 2.4, C.wood)
-    g.slope(-0.4, 2.4, -1.25, 3.9, 0.35, 1.5, 0.12, '#c9b06a', { jitter: 0.08 })
+    reeds(g, -0.4, 2.52, -1.25, 3.9, 1.6, Math.atan2(0.35, 1.5))
     loom(g, -0.4, -0.75, C.madder)
   }
   // A basket of fleece and skeins of dyed wool.
@@ -1346,7 +1506,7 @@ function pillar(g: Geo, x: number, z: number, h: number) {
 const BRONZE_BRIGHT = new Color().setRGB(0.95, 0.42, 0.12)
 
 function smithy(g: Geo, level: number) {
-  g.box(0, 0, 0, 5.4, 0.08, 4.4, '#a8906c', { jitter: 0.02 })
+  yardFloor(g, 5.5, 4.6, '#b59c76')
   // Soot and charcoal on the ground.
   lying(g, 0.2, 0.1, 0.4, 2.0, 1.4, '#6a5a4a', 0.3)
   if (level === 1) {
@@ -1367,14 +1527,14 @@ function smithy(g: Geo, level: number) {
   anvil(g, 0.5, 0.2)
   if (stone) {
     for (const x of [1.6]) post(g, x, 0.06, 0.1, 2.25, C.wood)
-    g.slope(-0.3, 2.3, -0.9, 4.4, 0.5, 2.1, 0.14, C.tile)
-    // The chimney over the hearth, with smoke.
+    g.slope(-0.3, 2.3, -0.9, 4.4, 0.5, 2.1, 0.1, C.tile)
+    ribs(g, -0.3, 2.37, -0.9, 4.4, 0.5, 2.1, C.tile)
+    ashlar(g, -0.3, 0.06, -1.85, 4.4, 2.8, 0.4)
+    // The chimney over the hearth.
     g.box(-0.9, 2.3, -1.85, 0.7, 1.6, 0.6, wall)
-    blob(g, -0.85, 4.3, -1.8, 0.4, 0.3, 0.4, '#d9d3cc')
-    blob(g, -0.6, 4.85, -1.7, 0.3, 0.24, 0.3, '#e6e1da')
   } else {
     post(g, 1.6, 0.06, 0.1, 1.85, C.wood)
-    g.slope(-0.3, 1.85, -0.9, 4.4, 0.45, 2.1, 0.12, '#9a8a4a', { jitter: 0.08 })
+    reeds(g, -0.3, 2.0, -0.9, 4.4, 2.2, Math.atan2(0.45, 2.1))
   }
   // Tools on the back wall: tongs, hammers.
   for (let i = 0; i < 3; i++) panel(g, 0.6 + i * 0.35, 1.1, -1.63, 0.08, 0.7, '#4a4a52')
@@ -1435,7 +1595,7 @@ function skep(g: Geo, x: number, z: number) {
 }
 
 function apiary(g: Geo, level: number, rand: () => number) {
-  g.box(0, 0, 0, 5.8, 0.08, 4.8, '#bfa36e', { jitter: 0.02 })
+  yardFloor(g, 5.9, 4.9, '#a9b065')
   if (level === 1) {
     // A rock with a cleft where the wild bees keep their comb (Judges 14:8), wild flowers.
     blob(g, -0.6, 0.6, -0.9, 1.6, 1.1, 1.1, '#cdbb98')
@@ -1491,9 +1651,45 @@ function apiary(g: Geo, level: number, rand: () => number) {
 
 // ── Things standing about a yard (placed by plotSpace.ts YARD_PROPS); each is drawn round its own origin ──
 
-export type PropId = 'fire' | 'garden' | 'washing' | 'tree' | 'bench' | 'jars' | 'cart' | 'dovecote' | 'flowers'
+export type PropId = 'fire' | 'garden' | 'washing' | 'tree' | 'bench' | 'jars' | 'cart' | 'dovecote' | 'flowers' | 'pots' | 'hay' | 'border' | 'shade'
 
 export const PROP: Record<PropId, (g: Geo) => void> = {
+  /** Big clay pots with herbs and a rosemary bush. */
+  pots(g) {
+    for (const [x, z, s, c] of [[0, 0, 1, '#7d9c4a'], [0.75, 0.25, 0.75, '#5f8a4a'], [-0.55, 0.5, 0.65, '#93ae55']] as const) {
+      g.cyl(x, 0, z, 0.34 * s, 0.24 * s, 0.55 * s, '#b9693f', 9)
+      g.cyl(x, 0.55 * s, z, 0.39 * s, 0.39 * s, 0.08 * s, '#cf8152', 9)
+      leafy(g, x, 0.85 * s, z, 0.46 * s, 0.4 * s, 0.46 * s, c)
+      for (let i = 0; i < 5; i++) blob(g, x + Math.cos(i * 1.3) * 0.34 * s, (0.95 + (i % 2) * 0.16) * s, z + Math.sin(i * 1.3) * 0.34 * s, 0.07, 0.07, 0.07, ['#f4efe4', '#d65a8a', '#c9a3e0'][i % 3])
+    }
+  },
+  /** A hayrick with a ladder of light through it, a fork stuck in. */
+  hay(g) {
+    leafy(g, 0, 0.55, 0, 1.15, 0.75, 1.05, '#d9b454')
+    leafy(g, 0.1, 1.15, 0, 0.78, 0.6, 0.72, '#e7c566')
+    leafy(g, -1.05, 0.22, 0.6, 0.42, 0.28, 0.42, '#d9b454', 1, 0)
+    g.box(0.85, 0.1, 0.55, 0.06, 1.9, 0.06, C.wood, { rz: 0.3, rx: -0.2, jitter: 0 })
+  },
+  /** A border of flowers and low bushes edged with stones. */
+  border(g) {
+    g.box(0, 0, 0, 3.2, 0.1, 1.1, '#8a6040', { jitter: 0.04 })
+    for (let i = 0; i < 9; i++) for (const z of [-0.62, 0.62]) g.box(-1.6 + i * 0.4, 0, z, 0.34, 0.2, 0.2, i % 2 ? C.lime : C.limeDark, { ry: i * 0.7, jitter: 0.1 })
+    for (let i = 0; i < 7; i++) leafy(g, -1.35 + i * 0.45, 0.32, (i % 2 ? 0.2 : -0.2), 0.36, 0.34 + (i % 3) * 0.06, 0.34, i % 2 ? '#6f9a3c' : '#86ad4c', 1, 0)
+    for (let i = 0; i < 22; i++) blob(g, -1.5 + ((i * 0.37) % 3), 0.55 + ((i * 7) % 5) * 0.05, -0.4 + ((i * 0.23) % 0.85), 0.09, 0.08, 0.09, BLOOMS[i % BLOOMS.length])
+  },
+  /** A vine-grown shade: a rug, cushions and a low table with bread and a jug (Micah 4:4). */
+  shade(g) {
+    for (const x of [-1.7, 1.7]) for (const z of [-1.2, 1.2]) loft(g, [[x, 0, z, 0.1, 0.1], [x * 0.98, 1.2, z, 0.08, 0.08], [x, 2.3, z, 0.08, 0.08]], C.wood, { sides: 6 })
+    for (const z of [-1.2, 1.2]) g.box(0, 2.26, z, 4, 0.13, 0.13, C.woodDark, { jitter: 0 })
+    for (let i = 0; i < 6; i++) g.box(-1.75 + i * 0.7, 2.38, 0, 0.09, 0.09, 3, C.wood, { jitter: 0.05 })
+    for (let i = 0; i < 9; i++) leafy(g, -1.7 + (i % 3) * 1.65 + (i % 2) * 0.2, 2.56, -1.05 + Math.floor(i / 3) * 1.05, 0.62, 0.22, 0.52, i % 2 ? '#7fa644' : '#6b9138', 1, 0)
+    for (let i = 0; i < 6; i++) blob(g, -1.5 + i * 0.6, 2.12, i % 2 ? 1.1 : -0.9, 0.13, 0.2, 0.13, '#7a3a8c')
+    rugFlat(g, 0, 0.02, 0, 3, 2, C.madder, C.saffron)
+    g.box(0, 0.05, 0, 1.2, 0.32, 0.75, C.wood)
+    for (const [x, z, c] of [[-1.05, 0.2, C.indigo], [1.05, -0.1, C.saffron], [0.1, 0.8, C.indigo], [-0.2, -0.8, '#7a3a8c']] as const) leafy(g, x, 0.18, z, 0.34, 0.16, 0.3, c, 1, 0)
+    blob(g, -0.2, 0.46, 0.05, 0.2, 0.11, 0.16, '#c98a44')
+    g.cyl(0.3, 0.37, 0, 0.07, 0.12, 0.3, '#b9693f', 8)
+  },
   /** A cooking fire in a ring of stones, a pot on three sticks, two stools. */
   fire(g) {
     for (let i = 0; i < 8; i++) g.box(Math.sin(i * 0.785) * 0.6, 0, Math.cos(i * 0.785) * 0.6, 0.3, 0.2, 0.26, C.limeDark, { ry: i * 0.785 })
@@ -1673,7 +1869,8 @@ export function buildingGeometry(spot: Spot, level: number): BufferGeometry {
   return make(`${spot}:${lv}`, 50 + lv, (g, rand) => {
     switch (spot) {
       case 'house':
-        return drawHouse(g, lv)
+        drawHouse(g, lv)
+        return dressHouse(g, lv)
       case 'well':
         return well(g, lv, rand)
       case 'store':
