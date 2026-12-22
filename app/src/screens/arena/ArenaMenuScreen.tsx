@@ -4,6 +4,7 @@ import { tServer, useLocale, useT } from '../../i18n'
 import { InfoButton } from '../../tutorial/InfoButton'
 import { introThen } from '../../tutorial/store'
 import { useGameStore } from '../../game/store'
+import { useSuggestedName } from '../../account/useSuggestedName'
 import { useArenaStore } from '../../arena/arenaStore'
 import { LookButton } from '../../looks/LookPicker'
 import { RoomOptions } from './RoomOptions'
@@ -37,7 +38,6 @@ export function ArenaMenuScreen() {
   const t = useT()
   const locale = useLocale((s) => s.locale)
   const goTo = useGameStore((s) => s.goTo)
-  const player = useGameStore((s) => s.player)
   const updateProfile = useGameStore((s) => s.updateProfile)
   const hostGame = useArenaStore((s) => s.hostGame)
   const joinGame = useArenaStore((s) => s.joinGame)
@@ -45,7 +45,7 @@ export function ArenaMenuScreen() {
   const busy = useArenaStore((s) => s.busy)
   const prefillCode = useArenaStore((s) => s.prefillCode)
   const [code, setCode] = useState(prefillCode)
-  const [name, setName] = useState(player.name === 'You' ? '' : player.name)
+  const [name, setName] = useState(useSuggestedName())
   const [config, setConfig] = useState<RoomConfig>(savedConfig)
   const [more, setMore] = useState(false)
   const rude = !isNameAllowed(name)

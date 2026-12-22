@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { isNameAllowed } from '@sixtysix/shared'
 import { openLookPicker } from '../../looks/lookStore'
 import { useGameStore } from '../../game/store'
+import { useSuggestedName } from '../../account/useSuggestedName'
 import { Avatar } from '../../avatars/Avatar'
 import { tServer, useT } from '../../i18n'
 
@@ -28,7 +29,7 @@ export function OnlineEntry(props: {
   const player = useGameStore((s) => s.player)
   const updateProfile = useGameStore((s) => s.updateProfile)
   const [code, setCode] = useState(prefillCode)
-  const [name, setName] = useState(player.name === 'You' ? '' : player.name)
+  const [name, setName] = useState(useSuggestedName())
   const avatar = player.avatar
   const rude = !isNameAllowed(name)
   const named = name.trim().length > 0 && !rude

@@ -124,7 +124,7 @@
 .eh-wax{ height: 100%; transform-origin: center; background: linear-gradient(90deg, #c98a12, #ffe08a, #c98a12); box-shadow: 0 0 10px #ffcc55; }
 
 .eh-hand{ position: relative; flex-shrink: 0; height: 196px; padding-bottom: 28px; display: flex; justify-content: center; align-items: flex-end; z-index: 5; }
-.eh-hand-slot{ margin: 0 -8px; }
+.eh-hand-slot{ margin: 0 -8px; padding: 0; background: none; }
 .eh-hand .eh-card{ width: min(96px, 23vw); height: auto; aspect-ratio: 96 / 158; }
 /* Each answer owns a colour: the card body is lacquered in it, gold-framed,
    with a parchment window for the text. */
@@ -956,7 +956,6 @@
 .account-privacy{ display: block; padding: 14px 0 8px; text-align: center; font: 600 13px Georgia, serif; color: #6b4120; }
 .account-why, .account-in{ color: #4a2a14; }
 .account-in strong{ color: #6b1d0e; }
-.host-config-chips .chip-mode{ flex-basis: 100%; }
 
 /* ---------- Bigger, easier-to-read answer cards ---------- */
 /* Phone hand: wider cards, smaller crest, so the parchment window gets the room. */
@@ -1221,7 +1220,13 @@
 }
 .apple-btn svg{ width: 16px; height: 16px; margin-top: -2px; }
 .apple-btn:disabled{ opacity: 0.6; cursor: default; }
-.screen-loading{ background: #1d0b06; }
+.screen-loading{ display: grid; place-items: center; background: #1d0b06; }
+/* Only when it takes a moment. */
+.screen-loading::after{
+  content: ''; width: 44px; height: 44px; border-radius: 50%; border: 4px solid rgb(227 183 84 / 0.25); border-top-color: #e3b754;
+  animation: spin 0.9s linear infinite, lbx-in 0.2s 0.35s both;
+}
+@keyframes lbx-in{ from{ opacity: 0; } }
 .screen-failed{ display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 24px; text-align: center; background: #1d0b06; color: #ffe7a3; font: 700 15px/1.4 Georgia, serif; }
 
 /* ── Arena on a phone: lobbies scroll, the host's Start stays in reach ── */
@@ -1307,7 +1312,8 @@
 /* A host who kept the board upright on a phone: portrait stage, the ranking and buttons span the width. */
 .cr.board:not(.wide) .cr-after{ left: 4%; right: 4%; align-items: stretch; }
 .player-lobby-avatar{ margin-bottom: 12px; }
-.tr-split .tr-title, .app-wide .tr:not(.wide) .tr-title{ top: calc(env(safe-area-inset-top) + 46px); }
+/* Below the Leave button on phones. */
+.tr:not(.wide) .tr-title{ top: calc(env(safe-area-inset-top) + 58px); }
 /* top bar: the leaderboard, next to your portrait */
 .tb-ranks{
   display: grid; place-items: center; width: 44px; height: 44px; flex-shrink: 0; padding: 0; border-radius: 50%; font-size: 19px;
@@ -1389,3 +1395,25 @@ button:focus-visible, a:focus-visible, summary:focus-visible{ outline: 3px solid
 .emp .slot-level{ color: #e9c98a; }
 .emp.host-lobby-screen .host-actions .arena-hint{ color: #f3e2bb; }
 .cr.wide .cr-champion small{ width: fit-content; margin-left: auto; margin-right: auto; padding: 5px 16px; border-radius: 999px; background: rgb(20 8 4 / 0.72); }
+
+/* The painting at the top of a party game's start page (shell/GameHero.tsx). */
+.gh{ position: relative; flex-shrink: 0; overflow: hidden; border-radius: 14px; border: 3px solid #e3b754; box-shadow: 0 0 0 2px #1d0f06, 0 10px 22px rgb(0 0 0 / 0.55); background: #2a160a; }
+.gh img{ display: block; width: 100%; height: clamp(150px, 27vh, 230px); object-fit: cover; object-position: center 30%; }
+.gh-text{ position: absolute; inset: auto 0 0; padding: 44px 14px 12px; text-align: center; text-wrap: pretty; background: linear-gradient(transparent, rgb(20 8 4 / 0.82) 38%, rgb(20 8 4 / 0.95)); }
+.gh-text p{ font: 15px/1.35 Georgia, serif; color: #fdf1d0; text-shadow: 0 1px 2px #000; }
+.gh-text small{ display: block; margin-top: 4px; font: italic 12.5px/1.3 Georgia, serif; color: #e9c98a; }
+
+/* My Home without an account: what is waiting there. */
+.hp-guest{ display: grid; justify-items: center; gap: 12px; margin-top: 6px; padding: 0 0 20px; overflow: hidden; border-radius: 16px; border: 2px solid #c9a24a; box-shadow: 0 0 0 2px #1d0f06, 0 12px 26px rgb(0 0 0 / 0.55); background: linear-gradient(#3a1d0d, #1f0f07); text-align: center; color: #fbeecb; }
+.hp-guest-art{ width: 100%; padding: 14px 0 0; background: linear-gradient(transparent 55%, #3a1d0d), url('/art/bg-city.webp') center / cover; }
+.hp-guest-art img{ display: block; height: 190px; margin: 0 auto; filter: drop-shadow(0 12px 12px rgb(0 0 0 / 0.55)); }
+.hp-guest h3{ padding: 0 14px; font: 700 21px/1.2 'Cinzel Decorative', serif; color: #ffe08a; text-wrap: balance; }
+.hp-guest ul{ list-style: none; display: grid; gap: 10px; margin: 0; padding: 0 20px; text-align: left; font: 15px/1.35 Georgia, serif; }
+.hp-guest li{ display: flex; gap: 10px; }
+.hp-guest .btn-play{ width: calc(100% - 36px); margin: 4px 0 0; padding: 14px 12px; font-size: 1.1rem; }
+.hp-guest small{ padding: 0 20px; font: italic 13px/1.35 Georgia, serif; color: #e9c98a; }
+/* The numeral clears the crest on the narrow cards of the hand. */
+.eh-hand .eh-card-num{ top: 6px; left: 6px; font-size: 11px; }
+/* The wrong card you picked keeps its colour and gets a red frame and a cross. */
+.pr-slot .eh-card.wrong{ filter: brightness(0.82); box-shadow: 0 0 0 3px #d8362c, 0 0 0 5px #1d0f06; }
+.pr-slot .eh-card.wrong::after{ content: '✕'; position: absolute; top: 6px; right: 6px; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 50%; background: #b3262b; border: 2px solid #fff1d0; color: #fff; font: 900 13px/1 Georgia, serif; }

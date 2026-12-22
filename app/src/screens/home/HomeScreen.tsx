@@ -98,9 +98,23 @@ export function HomeScreen() {
       <div className="screen tab-screen hp emp">
         <div className="tab-bg" />
         <Top title={t('home.title')} onBack={() => goTo(lastTab)} />
-        <button className="tab-banner" onClick={() => goTo('profile')}>
-          {t('home.signUp')}
-        </button>
+        <div className="hp-guest">
+          <div className="hp-guest-art">
+            <img src="/art/plot-house-3.webp" alt="" draggable={false} />
+          </div>
+          <h3>{t('home.guest.title')}</h3>
+          <ul>
+            {['build', 'work', 'visit'].map((k, i) => (
+              <li key={k}>
+                <span aria-hidden>{['🏠', '🧺', '👋'][i]}</span> {t(`home.guest.${k}`)}
+              </li>
+            ))}
+          </ul>
+          <button className="btn-play" onClick={() => goTo('profile')}>
+            {t('home.guest.go')}
+          </button>
+          <small>{t('home.guest.free')}</small>
+        </div>
       </div>
     )
   }
